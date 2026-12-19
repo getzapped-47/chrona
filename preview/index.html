@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chrona — Interactive Android Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --bg-stage: #E9E9EE;
+    --canvas: #F5F5F7;
+    --surface: #FFFFFF;
+    --tonal: #ECECEF;
+    --tonal-strong: #E1E1E6;
+    --glass: rgba(255, 255, 255, 0.80);
+    --glass-border: rgba(0, 0, 0, 0.08);
+    --hairline: rgba(17, 17, 20, 0.08);
+    --text: #111114;
+    --text-2: #5C5C66;
+    --text-3: #8A8A96;
+    --primary: #2451E6;
+    --primary-c: #E6ECFF;
+    --on-primary: #FFFFFF;
+    --sage: #16794B;
+    --sage-c: #E3F4EB;
+    --amber: #B46900;
+    --amber-c: #FBF0DC;
+    --coral: #C83546;
+    --coral-c: #FCE6E9;
+    --violet: #5F45C2;
+    --violet-c: #ECE8FC;
+    --pill-shadow: 0 12px 32px rgba(17, 17, 20, 0.11);
+    --frame-border: rgba(17, 17, 20, 0.14);
+    --frame-shadow: 0 32px 70px rgba(17, 17, 20, 0.18), 0 8px 20px rgba(17, 17, 20, 0.08);
+    --scrollbar: rgba(17, 17, 20, 0.14);
+  }
+
+  [data-theme="dark"] {
+    --bg-stage: #050507;
+    --canvas: #0A0A0C;
+    --surface: #141418;
+    --tonal: #1E1E24;
+    --tonal-strong: #282830;
+    --glass: rgba(24, 24, 30, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --text: #F4F4F7;
+    --text-2: #A1A1AD;
+    --text-3: #6E6E7A;
+    --primary: #6C90FF;
+    --primary-c: #1A2547;
+    --on-primary: #0A1026;
+    --sage: #4CD495;
+    --sage-c: #122C21;
+    --amber: #F5B041;
+    --amber-c: #332510;
+    --coral: #FF7484;
+    --coral-c: #36181D;
+    --violet: #A692FF;
+    --violet-c: #231C3E;
+    --pill-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    --frame-border: rgba(255, 255, 255, 0.12);
+    --frame-shadow: 0 32px 80px rgba(0, 0, 0, 0.75);
+    --scrollbar: rgba(255, 255, 255, 0.18);
+  }
+
+  [data-theme="amoled"] {
+    --bg-stage: #000000;
+    --canvas: #000000;
+    --surface: #0E0E11;
+    --tonal: #19191E;
+    --tonal-strong: #24242B;
+    --glass: rgba(18, 18, 22, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --hairline: rgba(255, 255, 255, 0.10);
+    --text: #F6F6F9;
+    --text-2: #9C9CA8;
+    --text-3: #676773;
+    --primary: #6C90FF;
+    --primary-c: #162040;
+    --on-primary: #080E22;
+    --sage: #4CD495;
+    --sage-c: #10261D;
+    --amber: #F5B041;
+    --amber-c: #2B1F0D;
+    --coral: #FF7484;
+    --coral-c: #2F1419;
+    --violet: #A692FF;
+    --violet-c: #1F1836;
+    --pill-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    --frame-border: rgba(255, 255, 255, 0.14);
+    --frame-shadow: 0 32px 80px rgba(0, 0, 0, 0.9);
+    --scrollbar: rgba(255, 255, 255, 0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--primary-c); color: var(--primary); }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-stage);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    gap: 16px;
+    transition: background 260ms ease, color 260ms ease;
+  }
+
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .stage-btn {
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease, transform 140ms ease;
+  }
+  .stage-btn:hover { color: var(--text); }
+  .stage-btn.active { background: var(--text); color: var(--canvas); border-color: transparent; }
+  .stage-btn:active { transform: scale(0.96); }
+
+  .stage-meta {
+    font-size: 12px;
+    color: var(--text-2);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+
+  /* Phone viewport frame */
+  .phone {
+    width: 392px;
+    max-width: 100%;
+    height: 828px;
+    max-height: calc(100vh - 96px);
+    min-height: 620px;
+    background: var(--canvas);
+    border-radius: 44px;
+    border: 1px solid var(--frame-border);
+    box-shadow: var(--frame-shadow);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 260ms ease;
+  }
+
+  .status-bar {
+    height: 36px;
+    padding: 10px 26px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .punch-hole {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #141416;
+  }
+
+  .screen-wrap {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: 6px 16px 96px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(6px);
+    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  .screen::-webkit-scrollbar { width: 4px; }
+  .screen::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 4px; }
+  .screen.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .screen.calc-screen { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding-bottom: 92px; }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 10px;
+    flex-shrink: 0;
+  }
+  .screen-title {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .icon-actions { display: flex; align-items: center; gap: 2px; }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .icon-btn:hover { background: var(--tonal); color: var(--text); }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg { width: 20px; height: 20px; stroke-width: 1.8; }
+
+  /* Calc display */
+  .calc-display {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 8px 4px 12px;
+    min-height: 0;
+  }
+  .calc-expr {
+    font-size: 23px;
+    font-weight: 400;
+    color: var(--text-2);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+    line-height: 1.25;
+    max-width: 100%;
+  }
+  .calc-result-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .calc-result {
+    font-size: 46px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    text-align: right;
+    transition: color 180ms ease;
+  }
+  .calc-result.error { font-size: 19px; color: var(--coral); letter-spacing: -0.01em; }
+  .calc-result.mid { font-size: 36px; }
+  .calc-result.small { font-size: 29px; }
+
+  .conv-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    width: 100%;
+    padding: 12px 0 2px;
+    scrollbar-width: none;
+  }
+  .conv-strip::-webkit-scrollbar { display: none; }
+  .conv-chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    cursor: pointer;
+    font-family: var(--font);
+    transition: transform 140ms ease, background 150ms ease;
+  }
+  .conv-chip:active { transform: scale(0.95); }
+  .conv-chip strong { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .conv-chip span { font-size: 11px; font-weight: 500; color: var(--text-3); }
+
+  /* M3 Expressive Keypad */
+  .keypad { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+  .key-row { display: grid; gap: 8px; }
+  .key-row.r5 { grid-template-columns: repeat(5, 1fr); }
+  .key-row.r4 { grid-template-columns: repeat(4, 1fr); }
+  .key-row.r5eq { grid-template-columns: 0.85fr 0.85fr 3.3fr; }
+  .key-row.r5bot { grid-template-columns: 0.9fr 1fr 0.9fr 1fr 1fr; }
+
+  .key {
+    height: 54px;
+    border-radius: 19px;
+    border: none;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 21px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 180ms cubic-bezier(0.2, 0, 0, 1), background 140ms ease;
+  }
+  .key.sm { height: 44px; font-size: 16px; }
+  .key.unit { background: var(--tonal); color: var(--text); font-size: 16px; font-weight: 500; }
+  .key.op { background: var(--primary-c); color: var(--primary); font-size: 24px; }
+  .key.ac { background: var(--coral-c); color: var(--coral); font-size: 15px; font-weight: 600; }
+  .key.eq { background: var(--primary); color: var(--on-primary); border-radius: 999px; font-size: 26px; font-weight: 600; height: 50px; }
+  .key:active { transform: scale(0.93); border-radius: 30px; }
+  .key.eq:active { border-radius: 18px; }
+  .key svg { width: 20px; height: 20px; }
+
+  /* Card surfaces */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 22px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .big-val {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .sub-line { font-size: 13px; color: var(--text-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  .picker-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; margin-top: 16px; }
+  .picker-grid.cols2 { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .picker-grid.cols3 { grid-template-columns: 1fr 1fr 1.1fr; gap: 8px; }
+  .picker-box {
+    background: var(--tonal);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .picker-box label { font-size: 11px; font-weight: 500; color: var(--text-3); }
+  .picker-box input {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    width: 100%;
+    color-scheme: light;
+  }
+  [data-theme="dark"] .picker-box input,
+  [data-theme="amoled"] .picker-box input { color-scheme: dark; }
+
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; align-items: center; margin-top: 12px; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-label { font-size: 12px; font-weight: 500; color: var(--text-2); margin-right: 4px; flex-shrink: 0; }
+  .pill-chip {
+    flex-shrink: 0;
+    border: none;
+    background: var(--tonal);
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 150ms ease, color 150ms ease, transform 140ms ease;
+  }
+  .pill-chip:active { transform: scale(0.95); }
+  .pill-chip.active { background: var(--primary-c); color: var(--primary); }
+  .pill-chip.sage.active { background: var(--sage-c); color: var(--sage); }
+  .pill-chip.violet.active { background: var(--violet-c); color: var(--violet); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .text-input {
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  .text-input:focus { border-color: var(--primary); }
+
+  .primary-btn {
+    width: 100%;
+    margin-top: 14px;
+    height: 46px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--tonal);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease;
+  }
+  .seg button.active { background: var(--surface); color: var(--text); }
+
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .stepper-row:last-child { border-bottom: none; }
+  .stepper-ctrl { display: flex; align-items: center; gap: 10px; }
+  .step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: none;
+    background: var(--tonal);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 500;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .step-btn:active { transform: scale(0.9); }
+  .step-val { min-width: 24px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .stat-row span { color: var(--text-2); }
+  .stat-row strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .badge-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--coral-c);
+    color: var(--coral);
+    padding: 10px 12px;
+    border-radius: 13px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .badge-bar svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .list-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 6px; }
+  .list-head h3 { font-size: 15px; font-weight: 600; }
+  .list-head span { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .log-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--hairline);
+    gap: 10px;
+  }
+  .log-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .log-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-sub { font-size: 12px; color: var(--text-2); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .log-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .log-val { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .del-btn:hover { color: var(--coral); background: var(--coral-c); }
+
+  /* Shift proportion bar */
+  .ratio-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--tonal);
+    overflow: hidden;
+    display: flex;
+    margin-top: 14px;
+  }
+  .ratio-reg { background: var(--sage); height: 100%; transition: width 260ms ease; }
+  .ratio-ot { background: var(--amber); height: 100%; transition: width 260ms ease; }
+  .ratio-legend { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-top: 8px; font-variant-numeric: tabular-nums; }
+
+  .input-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 500; color: var(--text-3); margin-bottom: 4px; }
+  .field input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--primary); }
+
+  /* Floating Glass Pill Nav Bar */
+  .nav-shell {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    height: 62px;
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(22px) saturate(1.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--pill-shadow);
+    padding: 4px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 10;
+  }
+  .nav-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 5);
+    border-radius: 999px;
+    background: var(--primary-c);
+    transition: transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1);
+    pointer-events: none;
+  }
+  .nav-item {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    border-radius: 999px;
+    transition: color 200ms ease;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-item svg { width: 20px; height: 20px; stroke-width: 1.85; }
+  .nav-item span { font-size: 10.5px; font-weight: 600; }
+
+  /* Bottom Sheet Modal */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.36);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: 100%;
+    max-height: 82%;
+    background: var(--surface);
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+    padding: 10px 20px 26px;
+    transform: translateY(100%);
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+    border-top: 1px solid var(--hairline);
+  }
+  .sheet-backdrop.open .sheet { transform: translateY(0); }
+  .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--tonal-strong); margin: 0 auto 14px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .sheet-head h2 { font-size: 19px; font-weight: 600; }
+
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .toggle-row strong { font-size: 14px; font-weight: 600; display: block; }
+  .toggle-row small { font-size: 12px; color: var(--text-2); }
+  .switch {
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    border: none;
+    background: var(--tonal-strong);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 180ms ease;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 200ms cubic-bezier(0.22, 1.15, 0.36, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  }
+  .switch.on { background: var(--primary); }
+  .switch.on::after { transform: translateX(18px); }
+
+  .toast {
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    transform: translate(-50%, -14px);
+    background: var(--text);
+    color: var(--canvas);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 430px) {
+    body { padding: 8px; }
+    .phone { width: 100%; height: calc(100vh - 64px); border-radius: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-bar" role="toolbar" aria-label="Preview controls">
+  <span class="stage-meta">Chrona OSS · Interactive Preview</span>
+  <button class="stage-btn active" data-set-theme="light">Light</button>
+  <button class="stage-btn" data-set-theme="dark">Dark</button>
+  <button class="stage-btn" data-set-theme="amoled">AMOLED</button>
+  <button class="stage-btn" id="toggle24Btn">12h Clock</button>
+</div>
+
+<main class="phone" aria-label="Chrona Android App Preview">
+  <div class="punch-hole"></div>
+  <div class="status-bar">
+    <span id="statusClock">9:41</span>
+    <div class="status-icons">
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="6" width="2.4" height="5" rx="0.8"/><rect x="4" y="4" width="2.4" height="7" rx="0.8"/><rect x="8" y="2" width="2.4" height="9" rx="0.8"/><rect x="12" y="0" width="2.4" height="11" rx="0.8"/></svg>
+      <svg width="20" height="11" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="0.7" y="1" width="17.6" height="9" rx="2.5"/><rect x="2.5" y="2.8" width="12.5" height="5.4" rx="1.2" fill="currentColor" stroke="none"/><path d="M20 3.7v3.6" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <div class="screen-wrap">
+    <!-- 1. TIME CALCULATOR -->
+    <section class="screen calc-screen active" id="screen-0">
+      <div class="top-row">
+        <h1 class="screen-title">Chrona</h1>
+        <div class="icon-actions">
+          <button class="icon-btn" id="openHistoryBtn" aria-label="History">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+          </button>
+          <button class="icon-btn" data-open-settings aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="calc-display">
+        <div class="calc-expr" id="calcExpr">2h 35m + 3h 45m</div>
+        <div class="calc-result-row">
+          <button class="icon-btn" id="copyResultBtn" aria-label="Copy result" style="width:30px;height:30px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:15px;height:15px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <div class="calc-result" id="calcResult">6h 20m</div>
+        </div>
+        <div class="conv-strip" id="convStrip"></div>
+      </div>
+
+      <div class="keypad">
+        <div class="key-row r5">
+          <button class="key sm unit" data-k="d ">d</button>
+          <button class="key sm unit" data-k="h ">h</button>
+          <button class="key sm unit" data-k="m ">m</button>
+          <button class="key sm unit" data-k="s">s</button>
+          <button class="key sm ac" data-action="clear">AC</button>
+        </div>
+        <div class="key-row r4">
+          <button class="key" data-k="7">7</button>
+          <button class="key" data-k="8">8</button>
+          <button class="key" data-k="9">9</button>
+          <button class="key op" data-k=" ÷ ">÷</button>
+        </div>
+        <div class="key-row r4">
+          <button class="key" data-k="4">4</button>
+          <button class="key" data-k="5">5</button>
+          <button class="key" data-k="6">6</button>
+          <button class="key op" data-k=" × ">×</button>
+        </div>
+        <div class="key-row r4">
+          <button class="key" data-k="1">1</button>
+          <button class="key" data-k="2">2</button>
+          <button class="key" data-k="3">3</button>
+          <button class="key op" data-k=" − ">−</button>
+        </div>
+        <div class="key-row r5bot">
+          <button class="key" data-k=":">:</button>
+          <button class="key" data-k="0">0</button>
+          <button class="key" data-k=".">.</button>
+          <button class="key unit" data-action="back" aria-label="Backspace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-7 7 7 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></svg>
+          </button>
+          <button class="key op" data-k=" + ">+</button>
+        </div>
+        <div class="key-row r5eq">
+          <button class="key sm unit" data-k="(">(</button>
+          <button class="key sm unit" data-k=")">)</button>
+          <button class="key eq" data-action="eq">=</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TIME BETWEEN -->
+    <section class="screen" id="screen-1">
+      <div class="top-row">
+        <h1 class="screen-title">Time Between</h1>
+        <button class="icon-btn" data-open-settings aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="big-val" id="btResult">8h</div>
+        <div class="sub-line" id="btSub">08:00 · 8.00 hrs · −30m break</div>
+
+        <div class="picker-grid">
+          <div class="picker-box"><label>Start</label><input type="time" id="btStart" value="09:00"></div>
+          <button class="icon-btn" id="btSwap" aria-label="Swap times" style="color:var(--primary)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+          </button>
+          <div class="picker-box"><label>End</label><input type="time" id="btEnd" value="17:30"></div>
+        </div>
+
+        <div class="chip-row" id="btBreakRow">
+          <span class="chip-label">Break</span>
+          <button class="pill-chip" data-break="0">None</button>
+          <button class="pill-chip" data-break="15">15m</button>
+          <button class="pill-chip active" data-break="30">30m</button>
+          <button class="pill-chip" data-break="45">45m</button>
+          <button class="pill-chip" data-break="60">60m</button>
+        </div>
+
+        <input class="text-input" id="btTitle" placeholder="Label (e.g. Deep work, Morning run)">
+        <div class="chip-row" id="btCatRow"></div>
+        <button class="primary-btn" id="btSaveBtn">Save Duration</button>
+      </div>
+
+      <div class="list-head">
+        <h3>Saved (<span id="btCount">0</span>)</h3>
+        <span id="btTotal" style="color:var(--primary)">0m</span>
+      </div>
+      <div id="btList"></div>
+    </section>
+
+    <!-- 3. DATE CALCULATOR -->
+    <section class="screen" id="screen-2">
+      <div class="top-row">
+        <h1 class="screen-title">Date</h1>
+        <button class="icon-btn" data-open-settings aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="seg">
+        <button class="active" data-dmode="arith">Add / Subtract</button>
+        <button data-dmode="diff">Between Dates</button>
+      </div>
+
+      <div id="dateArithPane">
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;color:var(--violet)" id="dateWeekday">Monday</div>
+          <div class="big-val" id="dateResult">—</div>
+          <div class="picker-grid cols2">
+            <div class="picker-box"><label>Start date</label><input type="date" id="dateStart"></div>
+            <div class="picker-box"><label>Operation</label>
+              <div style="display:flex;gap:6px;margin-top:2px">
+                <button class="pill-chip violet active" data-dop="add" style="padding:4px 10px">Add</button>
+                <button class="pill-chip violet" data-dop="sub" style="padding:4px 10px">Sub</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="dateSteppers" style="padding:8px 16px"></div>
+      </div>
+
+      <div id="dateDiffPane" style="display:none">
+        <div class="card">
+          <div class="big-val" id="diffDays">30 days</div>
+          <div class="sub-line" id="diffBreakdown">0y 1m 0d</div>
+          <div class="picker-grid cols2">
+            <div class="picker-box"><label>From</label><input type="date" id="diffFrom"></div>
+            <div class="picker-box"><label>To</label><input type="date" id="diffTo"></div>
+          </div>
+          <div style="border-top:1px solid var(--hairline);margin-top:14px;padding-top:10px">
+            <div class="stat-row"><span>Business days</span><strong id="diffBiz">22</strong></div>
+            <div class="stat-row"><span>Weekend days</span><strong id="diffWknd">8</strong></div>
+            <div class="stat-row"><span>Total weeks</span><strong id="diffWeeks">4.3</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. AGE CALCULATOR -->
+    <section class="screen" id="screen-3">
+      <div class="top-row">
+        <h1 class="screen-title">Age</h1>
+        <button class="icon-btn" data-open-settings aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="big-val" id="ageYears">28 years</div>
+        <div class="sub-line" id="ageDetail">6 months · 4 days</div>
+        <div class="badge-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3"/></svg>
+          <span id="ageNext">Next birthday in 178 days</span>
+        </div>
+        <div class="picker-grid cols2">
+          <div class="picker-box"><label>Birth date</label><input type="date" id="ageBirth" value="1998-06-15"></div>
+          <div class="picker-box"><label>As of</label><input type="date" id="ageAsOf"></div>
+        </div>
+        <div style="border-top:1px solid var(--hairline);margin-top:14px;padding-top:10px">
+          <div class="stat-row"><span>Total months</span><strong id="ageTotM">—</strong></div>
+          <div class="stat-row"><span>Total weeks</span><strong id="ageTotW">—</strong></div>
+          <div class="stat-row"><span>Total days</span><strong id="ageTotD">—</strong></div>
+          <div class="stat-row"><span>Born on</span><strong id="ageBornDay">—</strong></div>
+          <div class="stat-row"><span>Zodiac</span><strong id="ageZodiac">—</strong></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input class="text-input" id="bdayName" placeholder="Save birthday name" style="margin-top:0;flex:1">
+        <button class="primary-btn" id="bdaySaveBtn" style="width:auto;padding:0 20px;margin-top:0;height:42px">Save</button>
+      </div>
+      <div id="bdayList"></div>
+    </section>
+
+    <!-- 5. WORK SHIFT & PAY -->
+    <section class="screen" id="screen-4">
+      <div class="top-row">
+        <h1 class="screen-title">Work Shift</h1>
+        <button class="icon-btn" data-open-settings aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="big-val" id="shPay">$237.50</div>
+        <div class="sub-line" id="shSub">9h net (9.00 hrs) · −30m unpaid break</div>
+        <div class="ratio-bar">
+          <div class="ratio-reg" id="shBarReg" style="width:88%"></div>
+          <div class="ratio-ot" id="shBarOt" style="width:12%"></div>
+        </div>
+        <div class="ratio-legend">
+          <span style="color:var(--sage)" id="shRegTxt">Regular 8.00h · $200.00</span>
+          <span style="color:var(--amber)" id="shOtTxt">OT 1.00h · $37.50</span>
+        </div>
+
+        <div class="picker-grid cols2">
+          <div class="picker-box"><label>Clock in</label><input type="time" id="shIn" value="09:00"></div>
+          <div class="picker-box"><label>Clock out</label><input type="time" id="shOut" value="18:30"></div>
+        </div>
+
+        <div class="chip-row" id="shBreakRow">
+          <span class="chip-label">Break</span>
+          <button class="pill-chip sage" data-shbreak="0">None</button>
+          <button class="pill-chip sage" data-shbreak="15">15m</button>
+          <button class="pill-chip sage active" data-shbreak="30">30m</button>
+          <button class="pill-chip sage" data-shbreak="45">45m</button>
+          <button class="pill-chip sage" data-shbreak="60">60m</button>
+        </div>
+
+        <div class="input-grid2">
+          <div class="field"><label>Hourly rate (<span class="curSym">$</span>)</label><input type="number" id="shRate" value="25" step="0.5"></div>
+          <div class="field"><label>Regular threshold (h)</label><input type="number" id="shThresh" value="8" step="0.5"></div>
+          <div class="field"><label>OT multiplier (×)</label><input type="number" id="shMult" value="1.5" step="0.25"></div>
+          <div class="field"><label>Differential (+<span class="curSym">$</span>/h)</label><input type="number" id="shDiff" value="0" step="0.5"></div>
+        </div>
+        <input class="text-input" id="shLabel" value="Day Shift" placeholder="Shift label">
+        <button class="primary-btn" id="shSaveBtn">Log Shift</button>
+      </div>
+
+      <div class="list-head">
+        <h3>Shift log (<span id="shCount">0</span>)</h3>
+        <span id="shTotal" style="color:var(--sage)">$0.00</span>
+      </div>
+      <div id="shList"></div>
+    </section>
+  </div>
+
+  <!-- Floating Glass Pill Navigation Bar -->
+  <nav class="nav-shell" aria-label="Primary navigation">
+    <div class="nav-indicator" id="navIndicator"></div>
+    <button class="nav-item active" data-tab="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h4"/></svg>
+      <span>Calc</span>
+    </button>
+    <button class="nav-item" data-tab="1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Between</span>
+    </button>
+    <button class="nav-item" data-tab="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Date</span>
+    </button>
+    <button class="nav-item" data-tab="3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M12 7V4"/></svg>
+      <span>Age</span>
+    </button>
+    <button class="nav-item" data-tab="4">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M12 12v4M10 14h4"/></svg>
+      <span>Shift</span>
+    </button>
+  </nav>
+
+  <!-- History Sheet -->
+  <div class="sheet-backdrop" id="historyModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>History</h2>
+        <button class="stage-btn" id="clearHistoryBtn" style="color:var(--coral)">Clear</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- Settings Sheet -->
+  <div class="sheet-backdrop" id="settingsModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Settings</h2>
+        <button class="stage-btn" id="closeSettingsBtn">Done</button>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:8px">Appearance</div>
+      <div class="chip-row" style="margin-top:0;margin-bottom:14px">
+        <button class="pill-chip active" data-set-theme="light">Light</button>
+        <button class="pill-chip" data-set-theme="dark">Dark</button>
+        <button class="pill-chip" data-set-theme="amoled">AMOLED</button>
+      </div>
+      <div class="toggle-row">
+        <div><strong>24-hour clock</strong><small>Show 14:30 instead of 2:30 PM</small></div>
+        <button class="switch" id="sw24" aria-label="Toggle 24-hour clock"></button>
+      </div>
+      <div class="toggle-row">
+        <div><strong>Haptic feedback</strong><small>Subtle tactile ticks on Android</small></div>
+        <button class="switch on" id="swHaptic" aria-label="Toggle haptic feedback"></button>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-2);margin:14px 0 8px">Currency</div>
+      <div class="chip-row" style="margin-top:0" id="currencyRow">
+        <button class="pill-chip active" data-cur="$">$</button>
+        <button class="pill-chip" data-cur="₹">₹</button>
+        <button class="pill-chip" data-cur="€">€</button>
+        <button class="pill-chip" data-cur="£">£</button>
+        <button class="pill-chip" data-cur="¥">¥</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:18px">Chrona v1.0.0 · 100% offline · Zero ads · MIT License</div>
+    </div>
+  </div>
+</main>
+
+<script>
+const state = {
+  tab: 0,
+  theme: 'light',
+  use24: false,
+  currency: '$',
+  precision: 2,
+  expr: '2h 35m + 3h 45m',
+  history: JSON.parse(localStorage.getItem('chrona_hist') || '[{"e":"4h 52m × 3","r":"14h 36m"},{"e":"456m","r":"7h 36m"}]'),
+  btBreak: 30,
+  btCat: 'Work',
+  btEntries: JSON.parse(localStorage.getItem('chrona_bt') || '[{"t":"Morning sprint","s":"09:00","e":"12:30","b":15,"c":"Work","m":195}]'),
+  cats: [
+    { n: 'Work', col: '#2451E6' },
+    { n: 'Focus', col: '#5F45C2' },
+    { n: 'Rest', col: '#16794B' },
+    { n: 'Travel', col: '#B46900' }
+  ],
+  dMode: 'arith',
+  dOp: 'add',
+  dDelta: { Years: 0, Months: 0, Weeks: 2, Days: 0 },
+  birthdays: JSON.parse(localStorage.getItem('chrona_bday') || '[{"n":"Aarav","d":"1996-04-12"},{"n":"Elena","d":"2001-11-08"}]'),
+  shBreak: 30,
+  shifts: JSON.parse(localStorage.getItem('chrona_sh') || '[{"d":"2026-12-18","l":"Evening Shift","in":"10:00","out":"19:30","b":30,"reg":8,"ot":1,"pay":237.5,"cur":"$"}]')
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function fmtDur(ms, includeDays = false) {
+  const neg = ms < 0;
+  let s = Math.round(Math.abs(ms) / 1000);
+  const d = includeDays ? Math.floor(s / 86400) : 0;
+  if (includeDays) s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  const out = [];
+  if (d) out.push(d + 'd');
+  if (h) out.push(h + 'h');
+  if (m) out.push(m + 'm');
+  if (s) out.push(s + 's');
+  return (neg && out.length ? '−' : '') + (out.length ? out.join(' ') : '0m');
+}
+
+function fmtClock(ms) {
+  const neg = ms < 0;
+  let s = Math.round(Math.abs(ms) / 1000);
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return (neg ? '−' : '') + pad(h) + ':' + pad(m) + (s ? ':' + pad(s) : '');
+}
+
+function fmtTimeStr(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (state.use24) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  const suf = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suf}`;
+}
+
+function trimNum(n, p = 2) {
+  return n.toFixed(p).replace(/\.?0+$/, '') || '0';
+}
+
+// --- Pure JS port of TimeExpressionEngine ---
+function evalTimeExpr(raw) {
+  const cleaned = raw.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').trim().replace(/[+\-*/ ]+$/, '');
+  if (!cleaned) return { kind: 'empty' };
+  const tokens = [];
+  let i = 0;
+  try {
+    while (i < cleaned.length) {
+      const ch = cleaned[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '(' || ch === ')') { tokens.push({ t: ch }); i++; continue; }
+      if ('+-*/'.includes(ch)) { tokens.push({ t: 'op', v: ch }); i++; continue; }
+      if (/[\d.]/.test(ch)) {
+        const sub = cleaned.slice(i);
+        const cm = sub.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?/);
+        if (cm) {
+          const ms = ((+cm[1]) * 3600 + (+cm[2]) * 60 + (+(cm[3] || 0))) * 1000;
+          tokens.push({ t: 'qty', isTime: true, ms });
+          i += cm[0].length;
+          continue;
+        }
+        let ms = 0, hasUnit = false, num = 0;
+        while (i < cleaned.length) {
+          const m = cleaned.slice(i).match(/^(\d+(?:\.\d+)?)\s*([dhmsDHMS])?/);
+          if (!m) break;
+          num = parseFloat(m[1]);
+          if (m[2]) {
+            hasUnit = true;
+            const u = m[2].toLowerCase();
+            ms += num * (u === 'd' ? 864e5 : u === 'h' ? 36e5 : u === 'm' ? 6e4 : 1000);
+            i += m[0].length;
+            const rest = cleaned.slice(i).match(/^\s*/)[0];
+            if (!/^\d+(?:\.\d+)?\s*[dhmsDHMS]/.test(cleaned.slice(i + rest.length))) break;
+            i += rest.length;
+          } else {
+            i += m[1].length;
+            break;
+          }
+        }
+        tokens.push(hasUnit ? { t: 'qty', isTime: true, ms } : { t: 'qty', isTime: false, ms: num });
+        continue;
+      }
+      throw new Error("Unexpected '" + ch + "'");
+    }
+    let pos = 0;
+    const parseExpr = () => {
+      let l = parseTerm();
+      while (pos < tokens.length && tokens[pos].t === 'op' && (tokens[pos].v === '+' || tokens[pos].v === '-')) {
+        const op = tokens[pos++].v;
+        const r = parseTerm();
+        const lm = l.isTime || !r.isTime ? l.ms : l.ms * 6e4;
+        const rm = r.isTime || !l.isTime ? r.ms : r.ms * 6e4;
+        l = { ms: op === '+' ? lm + rm : lm - rm, isTime: l.isTime || r.isTime };
+      }
+      return l;
+    };
+    const parseTerm = () => {
+      let l = parseFac();
+      while (pos < tokens.length && tokens[pos].t === 'op' && (tokens[pos].v === '*' || tokens[pos].v === '/')) {
+        const op = tokens[pos++].v;
+        const r = parseFac();
+        if (op === '*') {
+          if (l.isTime && r.isTime) throw new Error("Can't multiply two durations");
+          l = { ms: l.ms * r.ms, isTime: l.isTime || r.isTime };
+        } else {
+          if (r.ms === 0) throw new Error('Cannot divide by zero');
+          if (!l.isTime && r.isTime) throw new Error("Can't divide by duration");
+          l = { ms: l.ms / r.ms, isTime: l.isTime && !r.isTime };
+        }
+      }
+      return l;
+    };
+    const parseFac = () => {
+      const tok = tokens[pos];
+      if (!tok) throw new Error('Incomplete expression');
+      if (tok.t === 'op' && tok.v === '-') { pos++; const v = parseFac(); return { ms: -v.ms, isTime: v.isTime }; }
+      if (tok.t === 'op' && tok.v === '+') { pos++; return parseFac(); }
+      if (tok.t === '(') {
+        pos++;
+        const v = parseExpr();
+        if (!tokens[pos] || tokens[pos].t !== ')') throw new Error('Missing )');
+        pos++;
+        return v;
+      }
+      if (tok.t === 'qty') { pos++; return { ms: tok.ms, isTime: tok.isTime }; }
+      throw new Error('Check syntax');
+    };
+    const out = parseExpr();
+    if (pos < tokens.length) throw new Error('Check syntax');
+    return out.isTime
+      ? { kind: 'ok', isScalar: false, ms: Math.round(out.ms) }
+      : { kind: 'ok', isScalar: true, val: out.ms, ms: Math.round(out.ms * 6e4) };
+  } catch (e) {
+    return { kind: 'err', msg: e.message };
+  }
+}
+
+function renderCalc() {
+  $('#calcExpr').textContent = state.expr || '0';
+  const res = evalTimeExpr(state.expr);
+  const el = $('#calcResult');
+  const strip = $('#convStrip');
+  el.className = 'calc-result';
+  if (res.kind === 'empty') {
+    el.textContent = '0m';
+    strip.innerHTML = '';
+    return;
+  }
+  if (res.kind === 'err') {
+    el.textContent = res.msg;
+    el.classList.add('error');
+    strip.innerHTML = '';
+    return;
+  }
+  const text = res.isScalar ? trimNum(res.val, state.precision) : fmtDur(res.ms, Math.abs(res.ms) >= 1728e5);
+  el.textContent = text;
+  if (text.length > 13) el.classList.add('small');
+  else if (text.length > 9) el.classList.add('mid');
+
+  if (!res.isScalar) {
+    const chips = [
+      ['Clock', fmtClock(res.ms)],
+      ['Hours', trimNum(res.ms / 36e5, state.precision) + 'h'],
+      ['Min', trimNum(res.ms / 6e4, state.precision) + 'm'],
+      ['Sec', Math.round(res.ms / 1000) + 's'],
+      ['Days', trimNum(res.ms / 864e5, state.precision) + 'd']
+    ];
+    strip.innerHTML = chips.map(([l, v]) => `<button class="conv-chip" data-copy="${v}"><strong>${v}</strong><span>${l}</span></button>`).join('');
+  } else {
+    strip.innerHTML = '';
+  }
+}
+
+// --- Between ---
+function calcBetween(start, end, brkMin) {
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let s = sh * 60 + sm, e = eh * 60 + em;
+  const overnight = e <= s;
+  if (overnight) e += 1440;
+  const gross = e - s;
+  const net = Math.max(0, gross - brkMin);
+  return { gross, net, overnight };
+}
+
+function renderBetween() {
+  const s = $('#btStart').value, e = $('#btEnd').value;
+  const r = calcBetween(s, e, state.btBreak);
+  $('#btResult').textContent = fmtDur(r.net * 6e4);
+  $('#btSub').textContent = `${fmtClock(r.net * 6e4)} · ${(r.net / 60).toFixed(2)} hrs` +
+    (r.overnight ? ' · Overnight' : '') + (state.btBreak ? ` · −${state.btBreak}m break` : '');
+
+  $('#btCatRow').innerHTML = state.cats.map(c =>
+    `<button class="pill-chip ${state.btCat === c.n ? 'active' : ''}" data-cat="${c.n}"><span class="dot" style="background:${c.col}"></span>${c.n}</button>`
+  ).join('');
+
+  $('#btCount').textContent = state.btEntries.length;
+  const totMin = state.btEntries.reduce((a, b) => a + b.m, 0);
+  $('#btTotal').textContent = fmtDur(totMin * 6e4);
+  $('#btList').innerHTML = state.btEntries.map((item, idx) => {
+    const col = (state.cats.find(c => c.n === item.c) || { col: '#8A8A96' }).col;
+    return `<div class="log-row">
+      <div class="log-left">
+        <span class="dot" style="background:${col};width:9px;height:9px"></span>
+        <div style="min-width:0">
+          <div class="log-title">${item.t}</div>
+          <div class="log-sub">${fmtTimeStr(item.s)} – ${fmtTimeStr(item.e)} · ${item.c}${item.b ? ' · −' + item.b + 'm' : ''}</div>
+        </div>
+      </div>
+      <div class="log-right">
+        <span class="log-val">${fmtDur(item.m * 6e4)}</span>
+        <button class="del-btn" data-del-bt="${idx}" aria-label="Delete">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// --- Date ---
+const todayIso = () => new Date().toISOString().slice(0, 10);
+function renderDate() {
+  if (state.dMode === 'arith') {
+    $('#dateArithPane').style.display = 'block';
+    $('#dateDiffPane').style.display = 'none';
+    const d = new Date($('#dateStart').value + 'T00:00:00');
+    const sign = state.dOp === 'sub' ? -1 : 1;
+    d.setFullYear(d.getFullYear() + sign * state.dDelta.Years);
+    d.setMonth(d.getMonth() + sign * state.dDelta.Months);
+    d.setDate(d.getDate() + sign * (state.dDelta.Weeks * 7 + state.dDelta.Days));
+    $('#dateWeekday').textContent = d.toLocaleDateString(undefined, { weekday: 'long' });
+    $('#dateResult').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    $('#dateSteppers').innerHTML = Object.entries(state.dDelta).map(([k, v]) => `
+      <div class="stepper-row">
+        <span>${k}</span>
+        <div class="stepper-ctrl">
+          <button class="step-btn" data-step="${k}" data-dir="-1">−</button>
+          <span class="step-val">${v}</span>
+          <button class="step-btn" data-step="${k}" data-dir="1">+</button>
+        </div>
+      </div>`).join('');
+  } else {
+    $('#dateArithPane').style.display = 'none';
+    $('#dateDiffPane').style.display = 'block';
+    const a = new Date($('#diffFrom').value + 'T00:00:00');
+    const b = new Date($('#diffTo').value + 'T00:00:00');
+    const neg = b < a;
+    const from = neg ? b : a, to = neg ? a : b;
+    const total = Math.round((to - from) / 864e5);
+    let biz = 0, wknd = 0;
+    for (let i = 0; i < total; i++) {
+      const wd = new Date(from.getTime() + i * 864e5).getDay();
+      if (wd === 0 || wd === 6) wknd++; else biz++;
+    }
+    const y = Math.floor(total / 365.25), m = Math.floor((total % 365.25) / 30.44), dd = Math.round((total % 365.25) % 30.44);
+    $('#diffDays').textContent = (neg ? '−' : '') + total + ' days';
+    $('#diffBreakdown').textContent = `${y}y ${m}m ${dd}d`;
+    $('#diffBiz').textContent = biz;
+    $('#diffWknd').textContent = wknd;
+    $('#diffWeeks').textContent = (total / 7).toFixed(1);
+  }
+}
+
+// --- Age ---
+function zodiac(m, d) {
+  const z = [[1,19,'Capricorn'],[2,18,'Aquarius'],[3,20,'Pisces'],[4,19,'Aries'],[5,20,'Taurus'],[6,20,'Gemini'],[7,22,'Cancer'],[8,22,'Leo'],[9,22,'Virgo'],[10,22,'Libra'],[11,21,'Scorpio'],[12,21,'Sagittarius']];
+  return (d <= z[m - 1][1] ? z[m - 1][2] : z[m % 12][2]);
+}
+function computeAge(birthIso, asOfIso) {
+  const b = new Date(birthIso + 'T00:00:00'), a = new Date(asOfIso + 'T00:00:00');
+  let yrs = a.getFullYear() - b.getFullYear(), mos = a.getMonth() - b.getMonth(), days = a.getDate() - b.getDate();
+  if (days < 0) { mos--; days += new Date(a.getFullYear(), a.getMonth(), 0).getDate(); }
+  if (mos < 0) { yrs--; mos += 12; }
+  const totD = Math.max(0, Math.round((a - b) / 864e5));
+  let next = new Date(a.getFullYear(), b.getMonth(), b.getDate());
+  if (next < a) next.setFullYear(a.getFullYear() + 1);
+  const until = Math.round((next - a) / 864e5);
+  return { yrs, mos, days, totD, until, bornDay: b.toLocaleDateString(undefined, { weekday: 'long' }), zodiac: zodiac(b.getMonth() + 1, b.getDate()) };
+}
+function renderAge() {
+  const res = computeAge($('#ageBirth').value, $('#ageAsOf').value);
+  $('#ageYears').textContent = `${res.yrs} years`;
+  $('#ageDetail').textContent = `${res.mos} months · ${res.days} days`;
+  $('#ageNext').textContent = res.until === 0 ? 'Birthday today' : `Next birthday in ${res.until} days`;
+  $('#ageTotM').textContent = (res.yrs * 12 + res.mos).toLocaleString();
+  $('#ageTotW').textContent = Math.floor(res.totD / 7).toLocaleString();
+  $('#ageTotD').textContent = res.totD.toLocaleString();
+  $('#ageBornDay').textContent = res.bornDay;
+  $('#ageZodiac').textContent = res.zodiac;
+
+  $('#bdayList').innerHTML = state.birthdays.map((item, idx) => {
+    const a = computeAge(item.d, todayIso());
+    return `<div class="log-row">
+      <div class="log-left">
+        <div>
+          <div class="log-title">${item.n}</div>
+          <div class="log-sub">${item.d} · ${a.zodiac}</div>
+        </div>
+      </div>
+      <div class="log-right">
+        <div style="text-align:right">
+          <div class="log-val">${a.yrs}y</div>
+          <div style="font-size:11px;font-weight:600;color:var(--coral)">in ${a.until}d</div>
+        </div>
+        <button class="del-btn" data-del-bd="${idx}" aria-label="Delete">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// --- Shift & Pay ---
+function renderShift() {
+  const r = calcBetween($('#shIn').value, $('#shOut').value, state.shBreak);
+  const netH = r.net / 60;
+  const rate = Math.max(0, parseFloat($('#shRate').value) || 0);
+  const thresh = Math.max(0, parseFloat($('#shThresh').value) || 0);
+  const mult = Math.max(1, parseFloat($('#shMult').value) || 1);
+  const diff = Math.max(0, parseFloat($('#shDiff').value) || 0);
+  const regH = Math.min(netH, thresh);
+  const otH = Math.max(0, netH - thresh);
+  const regP = regH * rate, otP = otH * rate * mult, diffP = netH * diff;
+  const gross = regP + otP + diffP;
+  const cur = state.currency;
+
+  $$('.curSym').forEach(e => e.textContent = cur);
+  $('#shPay').textContent = `${cur}${gross.toFixed(2)}`;
+  $('#shSub').textContent = `${fmtDur(r.net * 6e4)} net (${netH.toFixed(2)} hrs)` + (r.overnight ? ' · Overnight' : '');
+  const denom = Math.max(netH, 0.001);
+  $('#shBarReg').style.width = `${(regH / denom) * 100}%`;
+  $('#shBarOt').style.width = `${(otH / denom) * 100}%`;
+  $('#shRegTxt').textContent = `Regular ${regH.toFixed(2)}h · ${cur}${regP.toFixed(2)}`;
+  $('#shOtTxt').textContent = `OT ${otH.toFixed(2)}h · ${cur}${otP.toFixed(2)}`;
+
+  $('#shCount').textContent = state.shifts.length;
+  const totPay = state.shifts.reduce((a, b) => a + b.pay, 0);
+  $('#shTotal').textContent = `${cur}${totPay.toFixed(2)}`;
+  $('#shList').innerHTML = state.shifts.map((s, idx) => `
+    <div class="log-row">
+      <div class="log-left">
+        <div>
+          <div class="log-title">${s.d} · ${s.l}</div>
+          <div class="log-sub">${fmtTimeStr(s.in)} – ${fmtTimeStr(s.out)} · ${s.reg.toFixed(2)}h reg / ${s.ot.toFixed(2)}h OT</div>
+        </div>
+      </div>
+      <div class="log-right">
+        <span class="log-val" style="color:var(--sage)">${s.cur}${s.pay.toFixed(2)}</span>
+        <button class="del-btn" data-del-sh="${idx}" aria-label="Delete">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderHistory() {
+  if (!state.history.length) {
+    $('#historyList').innerHTML = '<p style="color:var(--text-2);font-size:13px;padding:24px 0">No calculations yet. Tap = to save.</p>';
+    return;
+  }
+  $('#historyList').innerHTML = state.history.map((h, i) => `
+    <div class="log-row" style="cursor:pointer" data-reuse="${i}">
+      <div>
+        <div class="log-sub">${h.e}</div>
+        <div class="log-val" style="font-size:17px">${h.r}</div>
+      </div>
+      <button class="del-btn" data-del-h="${i}" aria-label="Delete">×</button>
+    </div>`).join('');
+}
+
+function setTheme(t) {
+  state.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  $$('[data-set-theme]').forEach(b => b.classList.toggle('active', b.dataset.setTheme === t));
+}
+
+function setTab(idx) {
+  state.tab = idx;
+  $$('.screen').forEach((s, i) => s.classList.toggle('active', i === idx));
+  $$('.nav-item').forEach((b, i) => b.classList.toggle('active', i === idx));
+  $('#navIndicator').style.transform = `translateX(${idx * 100}%)`;
+}
+
+// --- Event wiring ---
+$('#dateStart').value = todayIso();
+$('#diffFrom').value = todayIso();
+const plus30 = new Date(); plus30.setDate(plus30.getDate() + 30);
+$('#diffTo').value = plus30.toISOString().slice(0, 10);
+$('#ageAsOf').value = todayIso();
+
+document.addEventListener('click', (e) => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) return setTab(+tabBtn.dataset.tab);
+
+  const th = e.target.closest('[data-set-theme]');
+  if (th) return setTheme(th.dataset.setTheme);
+
+  const k = e.target.closest('[data-k]');
+  if (k) { state.expr += k.dataset.k; renderCalc(); return; }
+
+  const act = e.target.closest('[data-action]');
+  if (act) {
+    if (act.dataset.action === 'clear') state.expr = '';
+    if (act.dataset.action === 'back') state.expr = state.expr.trimEnd().slice(0, -1);
+    if (act.dataset.action === 'eq') {
+      const res = evalTimeExpr(state.expr);
+      if (res.kind === 'ok') {
+        const formatted = res.isScalar ? trimNum(res.val, state.precision) : fmtDur(res.ms, Math.abs(res.ms) >= 1728e5);
+        state.history.unshift({ e: state.expr.trim(), r: formatted });
+        state.history = state.history.slice(0, 40);
+        localStorage.setItem('chrona_hist', JSON.stringify(state.history));
+        state.expr = formatted;
+        toast('Saved to history');
+      }
+    }
+    renderCalc();
+    return;
+  }
+
+  const copyChip = e.target.closest('[data-copy]');
+  if (copyChip) {
+    navigator.clipboard?.writeText(copyChip.dataset.copy).catch(() => {});
+    toast('Copied ' + copyChip.dataset.copy);
+    return;
+  }
+
+  const brk = e.target.closest('[data-break]');
+  if (brk) {
+    state.btBreak = +brk.dataset.break;
+    $$('[data-break]').forEach(b => b.classList.toggle('active', b === brk));
+    renderBetween();
+    return;
+  }
+
+  const cat = e.target.closest('[data-cat]');
+  if (cat) { state.btCat = cat.dataset.cat; renderBetween(); return; }
+
+  const delBt = e.target.closest('[data-del-bt]');
+  if (delBt) {
+    state.btEntries.splice(+delBt.dataset.delBt, 1);
+    localStorage.setItem('chrona_bt', JSON.stringify(state.btEntries));
+    renderBetween();
+    return;
+  }
+
+  const dm = e.target.closest('[data-dmode]');
+  if (dm) {
+    state.dMode = dm.dataset.dmode;
+    $$('[data-dmode]').forEach(b => b.classList.toggle('active', b === dm));
+    renderDate();
+    return;
+  }
+
+  const dop = e.target.closest('[data-dop]');
+  if (dop) {
+    state.dOp = dop.dataset.dop;
+    $$('[data-dop]').forEach(b => b.classList.toggle('active', b === dop));
+    renderDate();
+    return;
+  }
+
+  const step = e.target.closest('[data-step]');
+  if (step) {
+    const key = step.dataset.step;
+    state.dDelta[key] = Math.max(0, state.dDelta[key] + (+step.dataset.dir));
+    renderDate();
+    return;
+  }
+
+  const delBd = e.target.closest('[data-del-bd]');
+  if (delBd) {
+    state.birthdays.splice(+delBd.dataset.delBd, 1);
+    localStorage.setItem('chrona_bday', JSON.stringify(state.birthdays));
+    renderAge();
+    return;
+  }
+
+  const shb = e.target.closest('[data-shbreak]');
+  if (shb) {
+    state.shBreak = +shb.dataset.shbreak;
+    $$('[data-shbreak]').forEach(b => b.classList.toggle('active', b === shb));
+    renderShift();
+    return;
+  }
+
+  const delSh = e.target.closest('[data-del-sh]');
+  if (delSh) {
+    state.shifts.splice(+delSh.dataset.delSh, 1);
+    localStorage.setItem('chrona_sh', JSON.stringify(state.shifts));
+    renderShift();
+    return;
+  }
+
+  const cur = e.target.closest('[data-cur]');
+  if (cur) {
+    state.currency = cur.dataset.cur;
+    $$('[data-cur]').forEach(b => b.classList.toggle('active', b === cur));
+    renderShift();
+    return;
+  }
+
+  const delH = e.target.closest('[data-del-h]');
+  if (delH) {
+    e.stopPropagation();
+    state.history.splice(+delH.dataset.delH, 1);
+    localStorage.setItem('chrona_hist', JSON.stringify(state.history));
+    renderHistory();
+    return;
+  }
+
+  const reuse = e.target.closest('[data-reuse]');
+  if (reuse) {
+    state.expr = state.history[+reuse.dataset.reuse].e;
+    $('#historyModal').classList.remove('open');
+    renderCalc();
+    return;
+  }
+
+  if (e.target.closest('[data-open-settings]')) { $('#settingsModal').classList.add('open'); }
+});
+
+$('#copyResultBtn').onclick = () => {
+  const txt = $('#calcResult').textContent;
+  navigator.clipboard?.writeText(txt).catch(() => {});
+  toast('Copied ' + txt);
+};
+$('#openHistoryBtn').onclick = () => { renderHistory(); $('#historyModal').classList.add('open'); };
+$('#clearHistoryBtn').onclick = () => { state.history = []; localStorage.setItem('chrona_hist', '[]'); renderHistory(); };
+$('#closeSettingsBtn').onclick = () => $('#settingsModal').classList.remove('open');
+$('#historyModal').onclick = (e) => { if (e.target === $('#historyModal')) $('#historyModal').classList.remove('open'); };
+$('#settingsModal').onclick = (e) => { if (e.target === $('#settingsModal')) $('#settingsModal').classList.remove('open'); };
+
+function toggle24() {
+  state.use24 = !state.use24;
+  $('#sw24').classList.toggle('on', state.use24);
+  $('#toggle24Btn').textContent = state.use24 ? '24h Clock' : '12h Clock';
+  $('#toggle24Btn').classList.toggle('active', state.use24);
+  $('#statusClock').textContent = state.use24 ? '09:41' : '9:41';
+  renderBetween();
+  renderShift();
+}
+$('#sw24').onclick = toggle24;
+$('#toggle24Btn').onclick = toggle24;
+$('#swHaptic').onclick = () => $('#swHaptic').classList.toggle('on');
+
+$('#btSwap').onclick = () => {
+  const a = $('#btStart').value; $('#btStart').value = $('#btEnd').value; $('#btEnd').value = a; renderBetween();
+};
+$('#btSaveBtn').onclick = () => {
+  const r = calcBetween($('#btStart').value, $('#btEnd').value, state.btBreak);
+  state.btEntries.unshift({ t: $('#btTitle').value.trim() || 'Duration', s: $('#btStart').value, e: $('#btEnd').value, b: state.btBreak, c: state.btCat, m: r.net });
+  localStorage.setItem('chrona_bt', JSON.stringify(state.btEntries));
+  $('#btTitle').value = '';
+  toast('Duration saved');
+  renderBetween();
+};
+$('#bdaySaveBtn').onclick = () => {
+  const n = $('#bdayName').value.trim();
+  if (!n) return;
+  state.birthdays.push({ n, d: $('#ageBirth').value });
+  localStorage.setItem('chrona_bday', JSON.stringify(state.birthdays));
+  $('#bdayName').value = '';
+  toast('Birthday saved');
+  renderAge();
+};
+$('#shSaveBtn').onclick = () => {
+  const r = calcBetween($('#shIn').value, $('#shOut').value, state.shBreak);
+  const netH = r.net / 60;
+  const rate = parseFloat($('#shRate').value) || 0;
+  const thresh = parseFloat($('#shThresh').value) || 0;
+  const mult = parseFloat($('#shMult').value) || 1;
+  const diff = parseFloat($('#shDiff').value) || 0;
+  const regH = Math.min(netH, thresh), otH = Math.max(0, netH - thresh);
+  const pay = regH * rate + otH * rate * mult + netH * diff;
+  state.shifts.unshift({ d: todayIso(), l: $('#shLabel').value.trim() || 'Shift', in: $('#shIn').value, out: $('#shOut').value, b: state.shBreak, reg: regH, ot: otH, pay, cur: state.currency });
+  localStorage.setItem('chrona_sh', JSON.stringify(state.shifts));
+  toast('Shift logged');
+  renderShift();
+};
+
+['btStart', 'btEnd'].forEach(id => $('#' + id).addEventListener('input', renderBetween));
+['dateStart', 'diffFrom', 'diffTo'].forEach(id => $('#' + id).addEventListener('input', renderDate));
+['ageBirth', 'ageAsOf'].forEach(id => $('#' + id).addEventListener('input', renderAge));
+['shIn', 'shOut', 'shRate', 'shThresh', 'shMult', 'shDiff'].forEach(id => $('#' + id).addEventListener('input', renderShift));
+
+renderCalc(); renderBetween(); renderDate(); renderAge(); renderShift();
+</script>
+</body>
+</html>

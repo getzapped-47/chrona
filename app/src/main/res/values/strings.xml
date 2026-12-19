@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chrona</string>
+    <string name="tab_calc">Calc</string>
+    <string name="tab_between">Between</string>
+    <string name="tab_date">Date</string>
+    <string name="tab_age">Age</string>
+    <string name="tab_shift">Shift</string>
+</resources>
