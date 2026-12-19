@@ -78,7 +78,7 @@ fun GlassNavBar(
                 ),
             shape = CircleShape,
             color = ext.glassSurface,
-            border = BorderStroke(0.75.dp, ext.glassBorder)
+            border = BorderStroke(0.75.dp, ext.glassBorderTop)
         ) {
             BoxWithConstraints(
                 modifier = Modifier
