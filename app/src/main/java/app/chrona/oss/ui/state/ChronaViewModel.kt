@@ -68,15 +68,34 @@ data class DateCalcState(
         get() = DateCalculator.difference(baseDate, endDate)
 }
 
+enum class DurationSort(val label: String) {
+    NEWEST("Newest first"),
+    OLDEST("Oldest first"),
+    LONGEST("Longest first"),
+    SHORTEST("Shortest first"),
+    NAME("Label A–Z")
+}
+
 data class BetweenState(
+    val editingId: Long? = null,
     val title: String = "",
-    val startTime: LocalTime = LocalTime.of(9, 0),
-    val endTime: LocalTime = LocalTime.of(17, 30),
-    val breakMinutes: Int = 30,
+    val startDate: LocalDate = LocalDate.now(),
+    val startTime: LocalTime = LocalTime.now().withSecond(0).withNano(0),
+    val endDate: LocalDate = LocalDate.now(),
+    val endTime: LocalTime = LocalTime.now().withSecond(0).withNano(0),
+    val breakMinutes: Int = 0,
     val selectedCategoryId: Long? = null
 ) {
     val result: BetweenResult
-        get() = DurationCalculator.betweenTimes(startTime, endTime, breakMinutes)
+        get() {
+            val startDt = LocalDateTime.of(startDate, startTime)
+            val endDt = LocalDateTime.of(endDate, endTime)
+            return if (startDate == endDate && endTime.isBefore(startTime)) {
+                DurationCalculator.betweenTimes(startTime, endTime, breakMinutes)
+            } else {
+                DurationCalculator.betweenDateTimes(startDt, endDt, breakMinutes)
+            }
+        }
 }
 
 data class AgeState(
@@ -249,29 +268,81 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
         _between.update(transform)
     }
 
+    fun startNewDuration() {
+        val nowTime = LocalTime.now().withSecond(0).withNano(0)
+        val today = LocalDate.now()
+        _between.value = BetweenState(
+            editingId = null,
+            title = "",
+            startDate = today,
+            startTime = nowTime,
+            endDate = today,
+            endTime = nowTime,
+            breakMinutes = 0,
+            selectedCategoryId = categories.value.firstOrNull()?.id
+        )
+    }
+
+    fun startEditDuration(entry: DurationEntryEntity) {
+        val fallbackDate = java.time.Instant.ofEpochMilli(entry.createdAt)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate()
+        val sDate = entry.startDateIso.takeIf { it.isNotBlank() }?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        } ?: fallbackDate
+        val eDate = entry.endDateIso.takeIf { it.isNotBlank() }?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        } ?: if (entry.crossedMidnight) sDate.plusDays(1) else sDate
+
+        _between.value = BetweenState(
+            editingId = entry.id,
+            title = entry.title,
+            startDate = sDate,
+            startTime = LocalTime.of(entry.startHour.coerceIn(0, 23), entry.startMinute.coerceIn(0, 59)),
+            endDate = eDate,
+            endTime = LocalTime.of(entry.endHour.coerceIn(0, 23), entry.endMinute.coerceIn(0, 59)),
+            breakMinutes = entry.breakMinutes,
+            selectedCategoryId = entry.categoryId
+        )
+    }
+
     fun saveDurationEntry() {
         val b = _between.value
         val res = b.result
-        viewModelScope.launch {
-            repo.saveDurationEntry(
-                DurationEntryEntity(
-                    title = b.title.trim().ifEmpty { "Duration" },
-                    categoryId = b.selectedCategoryId ?: categories.value.firstOrNull()?.id,
-                    startHour = b.startTime.hour,
-                    startMinute = b.startTime.minute,
-                    endHour = b.endTime.hour,
-                    endMinute = b.endTime.minute,
-                    breakMinutes = b.breakMinutes,
-                    netMillis = res.netDuration.totalMillis,
-                    crossedMidnight = res.crossedMidnight
-                )
-            )
+        val safeEndDate = if (b.startDate == b.endDate && b.endTime.isBefore(b.startTime)) {
+            b.startDate.plusDays(1)
+        } else {
+            b.endDate
         }
-        _between.update { it.copy(title = "") }
+        val entity = DurationEntryEntity(
+            id = b.editingId ?: 0L,
+            title = b.title.trim(),
+            categoryId = b.selectedCategoryId ?: categories.value.firstOrNull()?.id,
+            startDateIso = b.startDate.toString(),
+            startHour = b.startTime.hour,
+            startMinute = b.startTime.minute,
+            endDateIso = safeEndDate.toString(),
+            endHour = b.endTime.hour,
+            endMinute = b.endTime.minute,
+            breakMinutes = b.breakMinutes,
+            netMillis = kotlin.math.abs(res.netDuration.totalMillis),
+            crossedMidnight = res.crossedMidnight
+        )
+        viewModelScope.launch {
+            if (b.editingId != null) {
+                repo.updateDurationEntry(entity)
+            } else {
+                repo.saveDurationEntry(entity)
+            }
+        }
     }
 
     fun deleteDurationEntry(entry: DurationEntryEntity) {
         viewModelScope.launch { repo.deleteDurationEntry(entry) }
+    }
+
+    fun clearAllDurations() {
+        viewModelScope.launch { repo.clearAllDurationEntries() }
     }
 
     fun addCategory(name: String, colorHex: Long) {

@@ -17,11 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chrona.oss.core.calc.CalcResult
 import app.chrona.oss.core.haptics.ChronaHaptics
+import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.ExpressiveKey
 import app.chrona.oss.ui.components.UnitConversionStrip
 import app.chrona.oss.ui.theme.ChronaTokens
@@ -52,8 +53,8 @@ fun TimeCalculatorScreen(
     onBackspace: () -> Unit,
     onClear: () -> Unit,
     onEquals: () -> Unit,
+    onMenuClick: () -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -71,36 +72,33 @@ fun TimeCalculatorScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 92.dp),
+            .navigationBarsPadding(),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Minimal top header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Chrona",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        ChronaTopBar(
+            title = "Calculator",
+            onMenuClick = onMenuClick,
+            actions = {
                 IconButton(onClick = {
                     haptics.tap()
                     onOpenHistory()
                 }) {
-                    Icon(Icons.Rounded.History, contentDescription = "History", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = {
-                    haptics.tap()
-                    onOpenSettings()
-                }) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.Rounded.History,
+                        contentDescription = "History",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
                 }
             }
-        }
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
 
         // Open editorial expression & live result area (no card box clutter)
         Column(
@@ -257,6 +255,7 @@ fun TimeCalculatorScreen(
                     modifier = Modifier.weight(3.2f)
                 )
             }
+        }
         }
     }
 }

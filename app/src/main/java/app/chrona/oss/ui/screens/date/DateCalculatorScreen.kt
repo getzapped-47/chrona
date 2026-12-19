@@ -12,13 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chrona.oss.ui.components.ChronaCard
+import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.formatDate
 import app.chrona.oss.ui.components.formatTime
 import app.chrona.oss.ui.components.rememberDatePicker
@@ -41,7 +41,7 @@ fun DateCalculatorScreen(
     state: DateCalcState,
     use24Hour: Boolean,
     onUpdate: ((DateCalcState) -> DateCalcState) -> Unit,
-    onOpenSettings: () -> Unit,
+    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = ChronaTokens.colors
@@ -49,25 +49,16 @@ fun DateCalculatorScreen(
     val openStartTime = rememberTimePicker(state.baseTime, use24Hour) { t -> onUpdate { it.copy(baseTime = t) } }
     val openEndDate = rememberDatePicker(state.endDate) { d -> onUpdate { it.copy(endDate = d) } }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Date", style = MaterialTheme.typography.headlineMedium)
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+    Column(modifier = modifier.fillMaxSize().navigationBarsPadding()) {
+        ChronaTopBar(title = "Add or Subtract", onMenuClick = onMenuClick)
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { Spacer(Modifier.height(4.dp)) }
 
         // Mode segmented pill
         item {
@@ -242,7 +233,8 @@ fun DateCalculatorScreen(
             }
         }
 
-        item { Spacer(Modifier.height(96.dp)) }
+        item { Spacer(Modifier.height(28.dp)) }
+    }
     }
 }
 

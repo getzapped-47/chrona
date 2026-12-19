@@ -19,11 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.chrona.oss.core.export.ReportExporter
 import app.chrona.oss.data.local.WorkShiftEntity
 import app.chrona.oss.ui.components.ChronaCard
+import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.formatDate
 import app.chrona.oss.ui.components.formatTime
 import app.chrona.oss.ui.components.rememberDatePicker
@@ -60,7 +61,7 @@ fun ShiftPayScreen(
     onUpdate: ((ShiftState) -> ShiftState) -> Unit,
     onSaveShift: () -> Unit,
     onDeleteShift: (WorkShiftEntity) -> Unit,
-    onOpenSettings: () -> Unit,
+    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -71,41 +72,35 @@ fun ShiftPayScreen(
     val openIn = rememberTimePicker(state.clockIn, use24Hour) { t -> onUpdate { it.copy(clockIn = t) } }
     val openOut = rememberTimePicker(state.clockOut, use24Hour) { t -> onUpdate { it.copy(clockOut = t) } }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Work Shift", style = MaterialTheme.typography.headlineMedium)
-                Row {
-                    if (shifts.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val csv = ReportExporter.exportShiftsCsv(context, shifts)
-                            ReportExporter.shareFile(context, csv, "text/csv")
-                        }) {
-                            Icon(Icons.Rounded.Description, contentDescription = "Export CSV", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = {
-                            val pdf = ReportExporter.exportShiftsPdf(context, shifts, currency)
-                            ReportExporter.shareFile(context, pdf, "application/pdf")
-                        }) {
-                            Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+    Column(modifier = modifier.fillMaxSize().navigationBarsPadding()) {
+        ChronaTopBar(
+            title = "Work Shift",
+            onMenuClick = onMenuClick,
+            actions = {
+                if (shifts.isNotEmpty()) {
+                    IconButton(onClick = {
+                        val csv = ReportExporter.exportShiftsCsv(context, shifts)
+                        ReportExporter.shareFile(context, csv, "text/csv")
+                    }) {
+                        Icon(Icons.Rounded.Description, contentDescription = "Export CSV", tint = MaterialTheme.colorScheme.onBackground)
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(onClick = {
+                        val pdf = ReportExporter.exportShiftsPdf(context, shifts, currency)
+                        ReportExporter.shareFile(context, pdf, "application/pdf")
+                    }) {
+                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF", tint = MaterialTheme.colorScheme.onBackground)
                     }
                 }
             }
-        }
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { Spacer(Modifier.height(4.dp)) }
 
         // Earnings breakdown card
         item {
@@ -314,6 +309,7 @@ fun ShiftPayScreen(
             }
         }
 
-        item { Spacer(Modifier.height(96.dp)) }
+        item { Spacer(Modifier.height(28.dp)) }
+    }
     }
 }

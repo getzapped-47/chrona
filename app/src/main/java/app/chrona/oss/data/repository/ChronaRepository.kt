@@ -39,7 +39,9 @@ class ChronaRepository(private val db: ChronaDatabase) {
     suspend fun deleteCategory(entity: DurationCategoryEntity) = db.categoryDao().delete(entity)
 
     suspend fun saveDurationEntry(entity: DurationEntryEntity) = db.durationEntryDao().insert(entity)
+    suspend fun updateDurationEntry(entity: DurationEntryEntity) = db.durationEntryDao().update(entity)
     suspend fun deleteDurationEntry(entity: DurationEntryEntity) = db.durationEntryDao().delete(entity)
+    suspend fun clearAllDurationEntries() = db.durationEntryDao().clearAll()
 
     suspend fun saveBirthday(entity: SavedBirthdayEntity) = db.birthdayDao().insert(entity)
     suspend fun deleteBirthday(entity: SavedBirthdayEntity) = db.birthdayDao().delete(entity)

@@ -28,6 +28,9 @@ data class ChronaExtendedColors(
     val tonal: Color,
     val tonalStrong: Color,
     val textTertiary: Color,
+    val bannerSurface: Color,
+    val bannerBorder: Color,
+    val bannerText: Color,
     val sage: Color,
     val sageContainer: Color,
     val amber: Color,
@@ -46,6 +49,9 @@ private val LightExtended = ChronaExtendedColors(
     tonal = ChronaColors.LightTonal,
     tonalStrong = ChronaColors.LightTonalStrong,
     textTertiary = ChronaColors.LightTextTertiary,
+    bannerSurface = ChronaColors.BannerLight,
+    bannerBorder = ChronaColors.BannerBorderLight,
+    bannerText = Color.White,
     sage = ChronaColors.SageLight,
     sageContainer = ChronaColors.SageContainerLight,
     amber = ChronaColors.AmberLight,
@@ -64,6 +70,9 @@ private val DarkExtended = ChronaExtendedColors(
     tonal = ChronaColors.DarkTonal,
     tonalStrong = ChronaColors.DarkTonalStrong,
     textTertiary = ChronaColors.DarkTextTertiary,
+    bannerSurface = ChronaColors.BannerDark,
+    bannerBorder = ChronaColors.BannerBorderDark,
+    bannerText = Color(0xFFEAF6FF),
     sage = ChronaColors.SageDark,
     sageContainer = ChronaColors.SageContainerDark,
     amber = ChronaColors.AmberDark,
@@ -74,13 +83,13 @@ private val DarkExtended = ChronaExtendedColors(
     violetContainer = ChronaColors.VioletContainerDark
 )
 
-val LocalChronaColors = staticCompositionLocalOf { LightExtended }
+val LocalChronaColors = staticCompositionLocalOf { DarkExtended }
 
 private val ChronaLightScheme = lightColorScheme(
-    primary = ChronaColors.CobaltLight,
+    primary = ChronaColors.AccentLight,
     onPrimary = Color.White,
-    primaryContainer = ChronaColors.CobaltContainerLight,
-    onPrimaryContainer = ChronaColors.CobaltLight,
+    primaryContainer = ChronaColors.AccentContainerLight,
+    onPrimaryContainer = ChronaColors.AccentLight,
     background = ChronaColors.LightCanvas,
     onBackground = ChronaColors.LightTextPrimary,
     surface = ChronaColors.LightSurface,
@@ -92,10 +101,10 @@ private val ChronaLightScheme = lightColorScheme(
 )
 
 private val ChronaDarkScheme = darkColorScheme(
-    primary = ChronaColors.CobaltDark,
-    onPrimary = Color(0xFF0A1026),
-    primaryContainer = ChronaColors.CobaltContainerDark,
-    onPrimaryContainer = ChronaColors.CobaltDark,
+    primary = ChronaColors.AccentDark,
+    onPrimary = Color(0xFF041C2B),
+    primaryContainer = ChronaColors.AccentContainerDark,
+    onPrimaryContainer = ChronaColors.AccentDark,
     background = ChronaColors.DarkCanvas,
     onBackground = ChronaColors.DarkTextPrimary,
     surface = ChronaColors.DarkSurface,
@@ -108,7 +117,7 @@ private val ChronaDarkScheme = darkColorScheme(
 
 @Composable
 fun ChronaTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.DARK,
     useDynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -131,7 +140,7 @@ fun ChronaTheme(
     val colorScheme = if (themeMode == ThemeMode.AMOLED) {
         baseScheme.copy(
             background = ChronaColors.AmoledCanvas,
-            surface = Color(0xFF0E0E11)
+            surface = Color(0xFF0E1015)
         )
     } else {
         baseScheme

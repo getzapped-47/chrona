@@ -41,8 +41,10 @@ data class DurationEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val categoryId: Long? = null,
+    val startDateIso: String = "", // YYYY-MM-DD (empty falls back to createdAt date)
     val startHour: Int,
     val startMinute: Int,
+    val endDateIso: String = "",   // YYYY-MM-DD
     val endHour: Int,
     val endMinute: Int,
     val breakMinutes: Int = 0,

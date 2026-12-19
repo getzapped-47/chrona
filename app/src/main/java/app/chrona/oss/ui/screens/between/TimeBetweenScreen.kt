@@ -2,15 +2,18 @@ package app.chrona.oss.ui.screens.between
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,21 +24,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,392 +55,579 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.chrona.oss.core.calc.TimeDuration
 import app.chrona.oss.core.export.ReportExporter
 import app.chrona.oss.data.local.DurationCategoryEntity
 import app.chrona.oss.data.local.DurationEntryEntity
-import app.chrona.oss.ui.components.ChronaCard
+import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.formatTime
-import app.chrona.oss.ui.components.rememberTimePicker
-import app.chrona.oss.ui.state.BetweenState
+import app.chrona.oss.ui.state.DurationSort
 import app.chrona.oss.ui.theme.ChronaTokens
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
+/**
+ * Refined Time Between list screen inspired by the user's reference screenshot:
+ * - Hamburger menu + centered title + sort toggle + overflow menu
+ * - Tappable oceanic summary banner ("12 periods   12hour 46min >") opening rich breakdown sheet
+ * - Spacious dark/light period cards with split-weight hero duration + relative date tag
+ * - Floating + button launching the dedicated Add/Edit Period screen
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeBetweenScreen(
-    state: BetweenState,
     categories: List<DurationCategoryEntity>,
     entries: List<DurationEntryEntity>,
     use24Hour: Boolean,
     precision: Int,
-    onUpdate: ((BetweenState) -> BetweenState) -> Unit,
-    onSave: () -> Unit,
+    onMenuClick: () -> Unit,
+    onAddClick: () -> Unit,
+    onEditEntry: (DurationEntryEntity) -> Unit,
     onDeleteEntry: (DurationEntryEntity) -> Unit,
-    onAddCategory: (String, Long) -> Unit,
-    onOpenSettings: () -> Unit,
+    onClearAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val ext = ChronaTokens.colors
-    var showCategoryDialog by remember { mutableStateOf(false) }
+    var sort by remember { mutableStateOf(DurationSort.NEWEST) }
+    var showSortMenu by remember { mutableStateOf(false) }
+    var showOverflow by remember { mutableStateOf(false) }
+    var showSummary by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
     var filterCategoryId by remember { mutableStateOf<Long?>(null) }
 
-    val openStart = rememberTimePicker(state.startTime, use24Hour) { t ->
-        onUpdate { it.copy(startTime = t) }
-    }
-    val openEnd = rememberTimePicker(state.endTime, use24Hour) { t ->
-        onUpdate { it.copy(endTime = t) }
-    }
+    val catMap = remember(categories) { categories.associateBy { it.id } }
 
-    val res = state.result
-    val filteredEntries = if (filterCategoryId == null) entries else entries.filter { it.categoryId == filterCategoryId }
-    val catMap = categories.associateBy { it.id }
-
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Time Between", style = MaterialTheme.typography.headlineMedium)
-                Row {
-                    if (entries.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val file = ReportExporter.exportDurationsPdf(context, entries, categories)
-                            ReportExporter.shareFile(context, file, "application/pdf")
-                        }) {
-                            Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+    val filtered = remember(entries, filterCategoryId, sort) {
+        val base = if (filterCategoryId == null) entries else entries.filter { it.categoryId == filterCategoryId }
+        when (sort) {
+            DurationSort.NEWEST -> base.sortedByDescending { entryStartDate(it).toEpochDay() * 86_400L + it.startHour * 3_600L + it.startMinute * 60L }
+            DurationSort.OLDEST -> base.sortedBy { entryStartDate(it).toEpochDay() * 86_400L + it.startHour * 3_600L + it.startMinute * 60L }
+            DurationSort.LONGEST -> base.sortedByDescending { it.netMillis }
+            DurationSort.SHORTEST -> base.sortedBy { it.netMillis }
+            DurationSort.NAME -> base.sortedBy { it.title.lowercase() }
         }
+    }
 
-        // Result summary card
-        item {
-            ChronaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column {
-                        Text(
-                            text = res.netDuration.formatCompact(),
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "${res.netDuration.formatClock(false)}  ·  ${String.format("%.${precision}f", res.netDuration.totalHours)} hrs" +
-                                if (res.crossedMidnight) "  ·  Overnight" else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (res.breakDuration.totalMillis > 0) {
-                        Surface(
-                            shape = CircleShape,
-                            color = ext.tonal
+    val totalMillis = remember(filtered) { filtered.sumOf { it.netMillis } }
+    val totalDuration = TimeDuration(totalMillis)
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ChronaTopBar(
+                title = "Time Between",
+                onMenuClick = onMenuClick,
+                actions = {
+                    Box {
+                        IconButton(onClick = { showSortMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.UnfoldMore,
+                                contentDescription = "Sort",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false }
                         ) {
-                            Text(
-                                text = "−${state.breakMinutes}m break",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        onClick = openStart,
-                        shape = RoundedCornerShape(16.dp),
-                        color = ext.tonal,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("Start", style = MaterialTheme.typography.labelSmall, color = ext.textTertiary)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                formatTime(state.startTime, use24Hour),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = {
-                        onUpdate { it.copy(startTime = it.endTime, endTime = it.startTime) }
-                    }) {
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = "Swap", tint = MaterialTheme.colorScheme.primary)
-                    }
-
-                    Surface(
-                        onClick = openEnd,
-                        shape = RoundedCornerShape(16.dp),
-                        color = ext.tonal,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("End", style = MaterialTheme.typography.labelSmall, color = ext.textTertiary)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                formatTime(state.endTime, use24Hour),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                // Break quick chips
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Break", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(4.dp))
-                    listOf(0, 15, 30, 45, 60).forEach { mins ->
-                        val active = state.breakMinutes == mins
-                        Surface(
-                            onClick = { onUpdate { it.copy(breakMinutes = mins) } },
-                            shape = CircleShape,
-                            color = if (active) MaterialTheme.colorScheme.primaryContainer else ext.tonal
-                        ) {
-                            Text(
-                                text = if (mins == 0) "None" else "${mins}m",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                OutlinedTextField(
-                    value = state.title,
-                    onValueChange = { v -> onUpdate { it.copy(title = v) } },
-                    placeholder = { Text("Label (e.g. Deep work, Morning run)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    categories.forEach { cat ->
-                        val selected = (state.selectedCategoryId ?: categories.firstOrNull()?.id) == cat.id
-                        val dotColor = Color(cat.colorHex)
-                        Surface(
-                            onClick = { onUpdate { it.copy(selectedCategoryId = cat.id) } },
-                            shape = CircleShape,
-                            color = if (selected) dotColor.copy(alpha = 0.14f) else ext.tonal,
-                            border = if (selected) BorderStroke(1.dp, dotColor.copy(alpha = 0.55f)) else null
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                                Text(cat.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                            DurationSort.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            option.label,
+                                            fontWeight = if (option == sort) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (option == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    },
+                                    onClick = {
+                                        sort = option
+                                        showSortMenu = false
+                                    }
+                                )
                             }
                         }
                     }
+
+                    Box {
+                        IconButton(onClick = { showOverflow = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = "More options",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showOverflow,
+                            onDismissRequest = { showOverflow = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Export PDF report") },
+                                leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, contentDescription = null) },
+                                enabled = entries.isNotEmpty(),
+                                onClick = {
+                                    showOverflow = false
+                                    val pdf = ReportExporter.exportDurationsPdf(context, filtered, categories)
+                                    ReportExporter.shareFile(context, pdf, "application/pdf")
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Summary breakdown") },
+                                enabled = entries.isNotEmpty(),
+                                onClick = {
+                                    showOverflow = false
+                                    showSummary = true
+                                }
+                            )
+                            if (entries.isNotEmpty()) {
+                                HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
+                                DropdownMenuItem(
+                                    text = { Text("Clear all periods", color = ext.coral) },
+                                    leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = ext.coral) },
+                                    onClick = {
+                                        showOverflow = false
+                                        confirmClear = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Oceanic Summary Banner Card ("12 periods   12hour 46min >")
+                item {
                     Surface(
-                        onClick = { showCategoryDialog = true },
-                        shape = CircleShape,
-                        color = ext.tonal
+                        onClick = { if (filtered.isNotEmpty()) showSummary = true },
+                        shape = RoundedCornerShape(18.dp),
+                        color = ext.bannerSurface,
+                        border = BorderStroke(1.dp, ext.bannerBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Add category", modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                Button(
-                    onClick = onSave,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text("Save Duration", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
-                }
-            }
-        }
-
-        // Category filter chips & list header
-        if (entries.isNotEmpty()) {
-            item {
-                val filteredTotal = TimeDuration(filteredEntries.sumOf { it.netMillis })
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Saved (${filteredEntries.size})", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        filteredTotal.formatCompact(),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        onClick = { filterCategoryId = null },
-                        shape = CircleShape,
-                        color = if (filterCategoryId == null) MaterialTheme.colorScheme.onBackground else ext.tonal
-                    ) {
-                        Text(
-                            "All",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (filterCategoryId == null) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                    categories.forEach { cat ->
-                        val active = filterCategoryId == cat.id
-                        Surface(
-                            onClick = { filterCategoryId = if (active) null else cat.id },
-                            shape = CircleShape,
-                            color = if (active) Color(cat.colorHex) else ext.tonal
-                        ) {
                             Text(
-                                cat.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                text = if (filtered.size == 1) "1 period" else "${filtered.size} periods",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = ext.bannerText
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SplitDurationText(
+                                    duration = totalDuration,
+                                    numberSize = 20.sp,
+                                    unitSize = 14.sp,
+                                    numberColor = ext.bannerText,
+                                    unitColor = ext.bannerText.copy(alpha = 0.72f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = "Open summary",
+                                    tint = ext.bannerText.copy(alpha = 0.78f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            items(filteredEntries, key = { it.id }) { entry ->
-                val cat = catMap[entry.categoryId]
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                // Clean optional category filter pills
+                if (categories.isNotEmpty() && entries.isNotEmpty()) {
+                    item {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Box(
-                                Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(cat?.colorHex ?: 0xFF8A8A96))
-                            )
-                            Column {
-                                Text(entry.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+                            Surface(
+                                onClick = { filterCategoryId = null },
+                                shape = CircleShape,
+                                color = if (filterCategoryId == null) MaterialTheme.colorScheme.primary else ext.tonal
+                            ) {
                                 Text(
-                                    "${formatTime(entry.startHour, entry.startMinute, use24Hour)} – ${formatTime(entry.endHour, entry.endMinute, use24Hour)}" +
-                                        (cat?.let { " · ${it.name}" } ?: "") +
-                                        if (entry.breakMinutes > 0) " · −${entry.breakMinutes}m" else "",
+                                    text = "All",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (filterCategoryId == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
+                                )
+                            }
+                            categories.forEach { cat ->
+                                val active = filterCategoryId == cat.id
+                                val dotColor = Color(cat.colorHex)
+                                Surface(
+                                    onClick = { filterCategoryId = if (active) null else cat.id },
+                                    shape = CircleShape,
+                                    color = if (active) dotColor.copy(alpha = 0.22f) else ext.tonal,
+                                    border = if (active) BorderStroke(1.dp, dotColor.copy(alpha = 0.6f)) else null
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
+                                        Text(
+                                            text = cat.name,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (filtered.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 40.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Text(
+                                    text = "No time periods yet",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "Tap the + button to log a start and end time with optional breaks and labels.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                TimeDuration(entry.netMillis).formatCompact(),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            IconButton(onClick = { onDeleteEntry(entry) }, modifier = Modifier.size(34.dp)) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = ext.textTertiary, modifier = Modifier.size(18.dp))
+                    }
+                } else {
+                    items(filtered, key = { it.id }) { entry ->
+                        val cat = catMap[entry.categoryId]
+                        val sDate = entryStartDate(entry)
+                        val eDate = entryEndDate(entry, sDate)
+                        val dateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d yyyy")
+
+                        Surface(
+                            onClick = { onEditEntry(entry) },
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Left: Date + Range + Relative day indicator
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = sDate.format(dateFormatter),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 15.5.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val startStr = formatTime(entry.startHour, entry.startMinute, use24Hour)
+                                    val endStr = formatTime(entry.endHour, entry.endMinute, use24Hour)
+                                    Text(
+                                        text = "$startStr – $endStr" + if (eDate != sDate) " (+1d)" else "",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Schedule,
+                                            contentDescription = null,
+                                            tint = ext.textTertiary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = relativeDayLabel(sDate) +
+                                                if (entry.breakMinutes > 0) " · −${entry.breakMinutes}m" else "",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = ext.textTertiary
+                                        )
+                                    }
+                                }
+
+                                // Right: Split hero duration + Label/category below
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    SplitDurationText(
+                                        duration = TimeDuration(entry.netMillis),
+                                        numberSize = 23.sp,
+                                        unitSize = 13.5.sp,
+                                        numberColor = MaterialTheme.colorScheme.onSurface,
+                                        unitColor = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (entry.title.isNotBlank() || cat != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (cat != null) {
+                                                Box(
+                                                    Modifier
+                                                        .size(7.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(cat.colorHex))
+                                                )
+                                            }
+                                            Text(
+                                                text = entry.title.ifBlank { cat?.name.orEmpty() },
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                    HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
                 }
             }
         }
 
-        item { Spacer(Modifier.height(96.dp)) }
+        // Expressive Floating Action Button (+)
+        FloatingActionButton(
+            onClick = onAddClick,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 20.dp)
+                .size(60.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "Add time period",
+                modifier = Modifier.size(30.dp)
+            )
+        }
     }
 
-    if (showCategoryDialog) {
-        var name by remember { mutableStateOf("") }
-        val palette = listOf(0xFF2451E6L, 0xFF5F45C2L, 0xFF16794BL, 0xFFB46900L, 0xFFC83546L, 0xFF0E7490L)
-        var pickedColor by remember { mutableStateOf(palette.first()) }
-        AlertDialog(
-            onDismissRequest = { showCategoryDialog = false },
-            title = { Text("New category") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        placeholder = { Text("Category name") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        palette.forEach { hex ->
-                            Surface(
-                                onClick = { pickedColor = hex },
-                                shape = CircleShape,
-                                color = Color(hex),
-                                border = if (pickedColor == hex) BorderStroke(2.5.dp, MaterialTheme.colorScheme.onSurface) else null,
-                                modifier = Modifier.size(28.dp)
-                            ) {}
-                        }
+    // Summary Breakdown Bottom Sheet
+    if (showSummary && filtered.isNotEmpty()) {
+        ModalBottomSheet(
+            onDismissRequest = { showSummary = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            val avgMs = totalMillis / filtered.size
+            val longestMs = filtered.maxOf { it.netMillis }
+            val shortestMs = filtered.minOf { it.netMillis }
+            val byCategory = filtered.groupBy { catMap[it.categoryId]?.name ?: "Uncategorized" }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Period Summary", style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = {
+                        val pdf = ReportExporter.exportDurationsPdf(context, filtered, categories)
+                        ReportExporter.shareFile(context, pdf, "application/pdf")
+                    }) {
+                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF")
                     }
                 }
-            },
+
+                SplitDurationText(
+                    duration = totalDuration,
+                    numberSize = 36.sp,
+                    unitSize = 18.sp,
+                    numberColor = MaterialTheme.colorScheme.onSurface,
+                    unitColor = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "${String.format("%.${precision}f", totalDuration.totalHours)} decimal hours · ${filtered.size} periods",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
+                SummaryRow("Average", TimeDuration(avgMs).formatCompact())
+                SummaryRow("Longest", TimeDuration(longestMs).formatCompact())
+                SummaryRow("Shortest", TimeDuration(shortestMs).formatCompact())
+
+                if (byCategory.size > 1) {
+                    HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
+                    Text("By category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    byCategory.forEach { (name, list) ->
+                        val catMs = list.sumOf { it.netMillis }
+                        SummaryRow("$name (${list.size})", TimeDuration(catMs).formatCompact())
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Clear all periods?") },
+            text = { Text("This deletes all ${entries.size} saved Time Between periods on this device.") },
             confirmButton = {
                 TextButton(onClick = {
-                    onAddCategory(name, pickedColor)
-                    showCategoryDialog = false
-                }) { Text("Add") }
+                    onClearAll()
+                    confirmClear = false
+                }) { Text("Clear all", color = ext.coral) }
             },
             dismissButton = {
-                TextButton(onClick = { showCategoryDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
             }
         )
+    }
+}
+
+@Composable
+fun SplitDurationText(
+    duration: TimeDuration,
+    numberSize: TextUnit,
+    unitSize: TextUnit,
+    numberColor: Color,
+    unitColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val parts = duration.breakdown(includeDays = duration.absMillis >= 86_400_000L * 2)
+    val text = buildAnnotatedString {
+        if (parts.negative) {
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) {
+                append("−")
+            }
+        }
+        if (parts.days > 0) {
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.days}") }
+            withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) { append("d ") }
+        }
+        if (parts.hours > 0) {
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.hours}") }
+            withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) {
+                append(if (parts.minutes > 0) "hour " else "hour")
+            }
+        }
+        if (parts.minutes > 0 || (parts.days == 0L && parts.hours == 0L)) {
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.minutes}") }
+            withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) { append("min") }
+        }
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+        modifier = modifier,
+        maxLines = 1
+    )
+}
+
+@Composable
+private fun SummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+    }
+}
+
+private fun entryStartDate(entry: DurationEntryEntity): LocalDate {
+    return entry.startDateIso.takeIf { it.isNotBlank() }?.let {
+        runCatching { LocalDate.parse(it) }.getOrNull()
+    } ?: Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
+}
+
+private fun entryEndDate(entry: DurationEntryEntity, startDate: LocalDate): LocalDate {
+    return entry.endDateIso.takeIf { it.isNotBlank() }?.let {
+        runCatching { LocalDate.parse(it) }.getOrNull()
+    } ?: if (entry.crossedMidnight) startDate.plusDays(1) else startDate
+}
+
+fun relativeDayLabel(date: LocalDate): String {
+    val today = LocalDate.now()
+    return when (date) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        today.plusDays(1) -> "Tomorrow"
+        else -> date.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))
     }
 }

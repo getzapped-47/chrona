@@ -55,6 +55,9 @@ interface DurationEntryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DurationEntryEntity): Long
 
+    @Update
+    suspend fun update(entity: DurationEntryEntity)
+
     @Delete
     suspend fun delete(entity: DurationEntryEntity)
 

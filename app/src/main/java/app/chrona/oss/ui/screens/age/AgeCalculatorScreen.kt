@@ -13,11 +13,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +37,7 @@ import app.chrona.oss.core.calc.AgeCalculator
 import app.chrona.oss.core.export.ReportExporter
 import app.chrona.oss.data.local.SavedBirthdayEntity
 import app.chrona.oss.ui.components.ChronaCard
+import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.formatDate
 import app.chrona.oss.ui.components.rememberDatePicker
 import app.chrona.oss.ui.state.AgeState
@@ -53,7 +54,7 @@ fun AgeCalculatorScreen(
     onUpdate: ((AgeState) -> AgeState) -> Unit,
     onSaveBirthday: () -> Unit,
     onDeleteBirthday: (SavedBirthdayEntity) -> Unit,
-    onOpenSettings: () -> Unit,
+    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -68,35 +69,29 @@ fun AgeCalculatorScreen(
         runCatching { AgeCalculator.calculate(LocalDate.parse(it.birthDateIso)).daysUntilNextBirthday }.getOrDefault(366L)
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Age", style = MaterialTheme.typography.headlineMedium)
-                Row {
-                    if (birthdays.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val file = ReportExporter.exportBirthdaysPdf(context, sortedBirthdays)
-                            ReportExporter.shareFile(context, file, "application/pdf")
-                        }) {
-                            Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier = modifier.fillMaxSize().navigationBarsPadding()) {
+        ChronaTopBar(
+            title = "Age",
+            onMenuClick = onMenuClick,
+            actions = {
+                if (birthdays.isNotEmpty()) {
+                    IconButton(onClick = {
+                        val file = ReportExporter.exportBirthdaysPdf(context, sortedBirthdays)
+                        ReportExporter.shareFile(context, file, "application/pdf")
+                    }) {
+                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Export PDF", tint = MaterialTheme.colorScheme.onBackground)
                     }
                 }
             }
-        }
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { Spacer(Modifier.height(4.dp)) }
 
         item {
             ChronaCard(modifier = Modifier.fillMaxWidth()) {
@@ -240,7 +235,8 @@ fun AgeCalculatorScreen(
             }
         }
 
-        item { Spacer(Modifier.height(96.dp)) }
+        item { Spacer(Modifier.height(28.dp)) }
+    }
     }
 }
 
