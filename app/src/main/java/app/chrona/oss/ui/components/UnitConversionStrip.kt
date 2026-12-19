@@ -1,6 +1,5 @@
 package app.chrona.oss.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,8 +17,8 @@ import app.chrona.oss.core.calc.TimeUnitKind
 import app.chrona.oss.ui.theme.ChronaTokens
 
 /**
- * Scrollable live unit conversion strip showing clock format, decimal hours,
- * total minutes, total seconds, and days simultaneously.
+ * Scrollable Liquid Glass conversion capsules showing clock format,
+ * decimal hours, minutes, seconds, and days live.
  */
 @Composable
 fun UnitConversionStrip(
@@ -42,14 +40,13 @@ fun UnitConversionStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chips.forEach { (label, value) ->
-            Surface(
+            LiquidGlassBox(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.75.dp, ChronaTokens.colors.hairline),
+                tintColor = ChronaTokens.colors.glassElevated,
                 onClick = { onChipClick(value) }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(

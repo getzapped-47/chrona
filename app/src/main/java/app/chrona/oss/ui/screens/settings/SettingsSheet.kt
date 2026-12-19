@@ -176,7 +176,7 @@ fun SettingsSheet(
             }
 
             Text(
-                text = "Chrona v1.1.0 · MIT Open Source",
+                text = "Chrona v2.0.0 · Liquid Glass · MIT Open Source",
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.textTertiary
             )

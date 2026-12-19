@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WorkHistory
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -31,11 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.chrona.oss.BuildConfig
 import app.chrona.oss.ui.components.ChronaDrawerContent
 import app.chrona.oss.ui.components.ChronaNavItem
+import app.chrona.oss.ui.components.LiquidGlassBackdrop
 import app.chrona.oss.ui.screens.age.AgeCalculatorScreen
 import app.chrona.oss.ui.screens.between.AddDurationScreen
 import app.chrona.oss.ui.screens.between.TimeBetweenScreen
@@ -63,7 +63,7 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
     val shift by viewModel.shift.collectAsStateWithLifecycle()
     val shifts by viewModel.shifts.collectAsStateWithLifecycle()
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(1) } // Open on Time Between or Calculator cleanly
+    var selectedTab by rememberSaveable { mutableIntStateOf(1) }
     var showAddDuration by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -74,18 +74,17 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
     val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
 
-    // Order matches the user's reference drawer menu
+    // Apple System color squircle badges for each mode in the floating glass drawer
     val navItems = remember {
         listOf(
-            ChronaNavItem("calc", "Calculator", "Time arithmetic & conversions", Icons.Rounded.Calculate),
-            ChronaNavItem("between", "Time Between", "Track periods & totals", Icons.Rounded.Schedule),
-            ChronaNavItem("date", "Add or Subtract", "Dates & business days", Icons.Rounded.DateRange),
-            ChronaNavItem("age", "Age", "Exact age & birthdays", Icons.Rounded.Cake),
-            ChronaNavItem("shift", "Work Shift", "Pay rate & overtime", Icons.Rounded.WorkHistory)
+            ChronaNavItem("calc", "Calculator", "Time math & conversions", Icons.Rounded.Calculate, Color(0xFFFF9F0A)),
+            ChronaNavItem("between", "Time Between", "Track periods & totals", Icons.Rounded.Schedule, Color(0xFF0A84FF)),
+            ChronaNavItem("date", "Add or Subtract", "Dates & business days", Icons.Rounded.DateRange, Color(0xFF5E5CE6)),
+            ChronaNavItem("age", "Age", "Exact age & birthdays", Icons.Rounded.Cake, Color(0xFFFF375F)),
+            ChronaNavItem("shift", "Work Shift", "Pay rate & overtime", Icons.Rounded.WorkHistory, Color(0xFF30D158))
         )
     }
 
-    // Back gesture closes drawer or Add Duration screen cleanly
     BackHandler(enabled = showAddDuration || drawerState.isOpen) {
         when {
             showAddDuration -> showAddDuration = false
@@ -99,6 +98,7 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
     ) {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            scrimColor = Color.Black.copy(alpha = 0.45f),
             gesturesEnabled = !showAddDuration,
             drawerContent = {
                 ChronaDrawerContent(
@@ -116,99 +116,99 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
                 )
             }
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .statusBarsPadding()
-            ) {
-                Crossfade(targetState = selectedTab, label = "tabCrossfade") { tab ->
-                    when (tab) {
-                        0 -> TimeCalculatorScreen(
-                            expression = expression,
-                            result = calcResult,
-                            precision = prefs.decimalPrecision,
-                            hapticsEnabled = prefs.hapticsEnabled,
-                            onToken = viewModel::appendToken,
-                            onBackspace = viewModel::backspace,
-                            onClear = viewModel::clearExpression,
-                            onEquals = viewModel::commitCalculation,
-                            onMenuClick = openDrawer,
-                            onOpenHistory = { showHistory = true }
-                        )
-                        1 -> TimeBetweenScreen(
-                            categories = categories,
-                            entries = durationEntries,
-                            use24Hour = prefs.use24Hour,
-                            precision = prefs.decimalPrecision,
-                            onMenuClick = openDrawer,
-                            onAddClick = {
-                                viewModel.startNewDuration()
-                                showAddDuration = true
-                            },
-                            onEditEntry = { entry ->
-                                viewModel.startEditDuration(entry)
-                                showAddDuration = true
-                            },
-                            onDeleteEntry = viewModel::deleteDurationEntry,
-                            onClearAll = viewModel::clearAllDurations
-                        )
-                        2 -> DateCalculatorScreen(
-                            state = dateCalc,
-                            use24Hour = prefs.use24Hour,
-                            onUpdate = viewModel::updateDateCalc,
-                            onMenuClick = openDrawer
-                        )
-                        3 -> AgeCalculatorScreen(
-                            state = age,
-                            birthdays = birthdays,
-                            onUpdate = viewModel::updateAge,
-                            onSaveBirthday = viewModel::saveBirthday,
-                            onDeleteBirthday = viewModel::deleteBirthday,
-                            onMenuClick = openDrawer
-                        )
-                        4 -> ShiftPayScreen(
-                            state = shift,
-                            shifts = shifts,
-                            currency = prefs.currencySymbol,
-                            use24Hour = prefs.use24Hour,
-                            onUpdate = viewModel::updateShift,
-                            onSaveShift = viewModel::saveShift,
-                            onDeleteShift = viewModel::deleteShift,
-                            onMenuClick = openDrawer
-                        )
-                    }
-                }
-
-                // Dedicated full-screen Add / Edit Duration flow (slides in smoothly)
-                AnimatedVisibility(
-                    visible = showAddDuration,
-                    enter = slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut()
+            LiquidGlassBackdrop {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
                 ) {
-                    val editingEntity = between.editingId?.let { id ->
-                        durationEntries.find { it.id == id }
+                    Crossfade(targetState = selectedTab, label = "tabCrossfade") { tab ->
+                        when (tab) {
+                            0 -> TimeCalculatorScreen(
+                                expression = expression,
+                                result = calcResult,
+                                precision = prefs.decimalPrecision,
+                                hapticsEnabled = prefs.hapticsEnabled,
+                                onToken = viewModel::appendToken,
+                                onBackspace = viewModel::backspace,
+                                onClear = viewModel::clearExpression,
+                                onEquals = viewModel::commitCalculation,
+                                onMenuClick = openDrawer,
+                                onOpenHistory = { showHistory = true }
+                            )
+                            1 -> TimeBetweenScreen(
+                                categories = categories,
+                                entries = durationEntries,
+                                use24Hour = prefs.use24Hour,
+                                precision = prefs.decimalPrecision,
+                                onMenuClick = openDrawer,
+                                onAddClick = {
+                                    viewModel.startNewDuration()
+                                    showAddDuration = true
+                                },
+                                onEditEntry = { entry ->
+                                    viewModel.startEditDuration(entry)
+                                    showAddDuration = true
+                                },
+                                onDeleteEntry = viewModel::deleteDurationEntry,
+                                onClearAll = viewModel::clearAllDurations
+                            )
+                            2 -> DateCalculatorScreen(
+                                state = dateCalc,
+                                use24Hour = prefs.use24Hour,
+                                onUpdate = viewModel::updateDateCalc,
+                                onMenuClick = openDrawer
+                            )
+                            3 -> AgeCalculatorScreen(
+                                state = age,
+                                birthdays = birthdays,
+                                onUpdate = viewModel::updateAge,
+                                onSaveBirthday = viewModel::saveBirthday,
+                                onDeleteBirthday = viewModel::deleteBirthday,
+                                onMenuClick = openDrawer
+                            )
+                            4 -> ShiftPayScreen(
+                                state = shift,
+                                shifts = shifts,
+                                currency = prefs.currencySymbol,
+                                use24Hour = prefs.use24Hour,
+                                onUpdate = viewModel::updateShift,
+                                onSaveShift = viewModel::saveShift,
+                                onDeleteShift = viewModel::deleteShift,
+                                onMenuClick = openDrawer
+                            )
+                        }
                     }
-                    AddDurationScreen(
-                        state = between,
-                        categories = categories,
-                        use24Hour = prefs.use24Hour,
-                        precision = prefs.decimalPrecision,
-                        onUpdate = viewModel::updateBetween,
-                        onSave = {
-                            viewModel.saveDurationEntry()
-                            showAddDuration = false
-                        },
-                        onDelete = editingEntity?.let { entry ->
-                            {
-                                viewModel.deleteDurationEntry(entry)
+
+                    AnimatedVisibility(
+                        visible = showAddDuration,
+                        enter = slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
+                        exit = slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut()
+                    ) {
+                        val editingEntity = between.editingId?.let { id ->
+                            durationEntries.find { it.id == id }
+                        }
+                        AddDurationScreen(
+                            state = between,
+                            categories = categories,
+                            use24Hour = prefs.use24Hour,
+                            precision = prefs.decimalPrecision,
+                            onUpdate = viewModel::updateBetween,
+                            onSave = {
+                                viewModel.saveDurationEntry()
                                 showAddDuration = false
-                            }
-                        },
-                        onAddCategory = viewModel::addCategory,
-                        onBack = { showAddDuration = false },
-                        modifier = Modifier.navigationBarsPadding()
-                    )
+                            },
+                            onDelete = editingEntity?.let { entry ->
+                                {
+                                    viewModel.deleteDurationEntry(entry)
+                                    showAddDuration = false
+                                }
+                            },
+                            onAddCategory = viewModel::addCategory,
+                            onBack = { showAddDuration = false },
+                            modifier = Modifier.navigationBarsPadding()
+                        )
+                    }
                 }
             }
         }
