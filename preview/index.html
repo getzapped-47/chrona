@@ -370,35 +370,55 @@
 
     <!-- 2–4 placeholder shells for navigation -->
     <section class="screen" id="s-2">
-      <div class="topbar"><button class="pill-btn blur-pill" data-open-drawer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="topbar-title">Add or Subtract</div><div style="width:42px"></div></div>
+      <div class="topbar">
+        <button class="pill-btn blur-pill" data-open-drawer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="topbar-title">Add or Subtract</div>
+        <button class="pill-btn blur-pill" onclick="toast('Reset to today')" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      </div>
       <div class="scroll-body">
         <div class="focus-block">
-          <div style="font-size:13px;font-weight:600;color:var(--blue)">Tuesday · National Holiday</div>
-          <div style="font-size:32px;font-weight:600;margin-top:4px">Jan 26, 2027</div>
-          <div style="font-size:13px;color:var(--text-2);margin-top:4px">Republic Day · India</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:7px">
+              <span style="font-size:13px;font-weight:600;color:var(--blue)">Tuesday</span>
+              <span style="font-size:11px;font-weight:700;background:var(--blue-c);color:var(--blue);padding:3px 9px;border-radius:999px">+37d</span>
+            </div>
+            <span style="font-size:11px;color:var(--text-3)">Tap to copy</span>
+          </div>
+          <div style="font-size:34px;font-weight:600;letter-spacing:-0.025em;margin-top:6px">Jan 26, 2027</div>
+          <div style="margin-top:10px;padding:10px 12px;border-radius:15px;background:var(--blue-c);border:0.75px solid rgba(62,139,255,0.35)">
+            <div style="font-size:13px;font-weight:600;color:var(--blue)">Republic Day</div>
+            <div style="font-size:11px;color:var(--text-2)">National · India</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px">
+            <button class="fchip" style="justify-content:center;background:var(--coral-c);color:var(--coral);border:none" onclick="toast('Steppers cleared')">Clear</button>
+            <button class="fchip" style="justify-content:center;background:var(--tonal);color:var(--text);border:none" onclick="toast('Reset to today')">Reset</button>
+            <button class="fchip" style="justify-content:center;background:var(--blue-c);color:var(--blue);border:none" onclick="toast('Set to today')">Today</button>
+          </div>
+        </div>
+        <div class="chip-row">
+          <span class="fchip">+1d</span><span class="fchip">+7d</span><span class="fchip active">+14d</span><span class="fchip">+30d</span><span class="fchip">+3m</span><span class="fchip">+1y</span>
         </div>
         <div class="focus-block">
-          <div style="font-size:15px;font-weight:600;margin-bottom:10px">Festivals & Holidays</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <strong style="font-size:15px">Festivals & Holidays</strong>
+            <span style="font-size:11px;color:var(--text-3)">Tap for countdown</span>
+          </div>
           <div style="display:flex;gap:6px;margin-bottom:10px">
             <span class="fchip active" style="padding:5px 12px">India</span>
             <span class="fchip" style="padding:5px 12px">US</span>
             <span class="fchip" style="padding:5px 12px">UK</span>
           </div>
-          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.6px solid var(--hairline)">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.6px solid var(--hairline)">
             <div><strong style="font-size:14px">Christmas Day</strong><div style="font-size:11px;color:var(--text-3)">Fri, Dec 25, 2026 · Festival</div></div>
-            <span style="font-size:12px;font-weight:600;color:var(--amber)">in 5d</span>
+            <span style="font-size:11px;font-weight:700;background:rgba(251,191,36,0.16);color:var(--amber);padding:4px 9px;border-radius:999px">in 5d</span>
           </div>
-          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.6px solid var(--hairline)">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.6px solid var(--hairline)">
             <div><strong style="font-size:14px">Republic Day</strong><div style="font-size:11px;color:var(--text-3)">Tue, Jan 26, 2027 · National</div></div>
-            <span style="font-size:12px;font-weight:600;color:var(--blue)">in 37d</span>
+            <span style="font-size:11px;font-weight:700;background:var(--blue-c);color:var(--blue);padding:4px 9px;border-radius:999px">in 37d</span>
           </div>
-          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.6px solid var(--hairline)">
-            <div><strong style="font-size:14px">Holi</strong><div style="font-size:11px;color:var(--text-3)">Tue, Mar 23, 2027 · Festival</div></div>
-            <span style="font-size:12px;font-weight:600;color:var(--amber)">in 93d</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:8px 0">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0">
             <div><strong style="font-size:14px">Diwali (Deepavali)</strong><div style="font-size:11px;color:var(--text-3)">Fri, Oct 29, 2027 · Festival</div></div>
-            <span style="font-size:12px;font-weight:600;color:var(--amber)">in 313d</span>
+            <span style="font-size:11px;font-weight:700;background:rgba(251,191,36,0.16);color:var(--amber);padding:4px 9px;border-radius:999px">in 313d</span>
           </div>
         </div>
       </div>

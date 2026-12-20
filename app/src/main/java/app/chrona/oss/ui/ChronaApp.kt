@@ -157,9 +157,12 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
                             2 -> DateCalculatorScreen(
                                 state = dateCalc,
                                 use24Hour = prefs.use24Hour,
+                                hapticsEnabled = prefs.hapticsEnabled,
                                 holidayRegionCode = prefs.holidayRegion,
                                 onHolidayRegionChange = viewModel::setHolidayRegion,
                                 onUpdate = viewModel::updateDateCalc,
+                                onClear = viewModel::clearDateDelta,
+                                onReset = viewModel::resetDateCalc,
                                 onMenuClick = openDrawer
                             )
                             3 -> AgeCalculatorScreen(

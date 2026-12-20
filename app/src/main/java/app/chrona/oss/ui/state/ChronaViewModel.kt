@@ -452,6 +452,36 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
         _dateCalc.update(transform)
     }
 
+    fun clearDateDelta() {
+        _dateCalc.update {
+            if (it.isDifferenceMode) {
+                val today = LocalDate.now()
+                it.copy(baseDate = today, endDate = today)
+            } else {
+                it.copy(years = 0, months = 0, weeks = 0, days = 0, hours = 0, minutes = 0)
+            }
+        }
+    }
+
+    fun resetDateCalc() {
+        _dateCalc.update {
+            val today = LocalDate.now()
+            DateCalcState(
+                isDifferenceMode = it.isDifferenceMode,
+                baseDate = today,
+                baseTime = LocalTime.of(9, 0),
+                endDate = today.plusDays(30),
+                isSubtract = false,
+                years = 0,
+                months = 0,
+                weeks = 0,
+                days = 0,
+                hours = 0,
+                minutes = 0
+            )
+        }
+    }
+
     // --- Age Calculator ---
     fun updateAge(transform: (AgeState) -> AgeState) {
         _age.update(transform)
