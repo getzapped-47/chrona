@@ -26,10 +26,13 @@ import app.chrona.oss.data.prefs.ThemeMode
 import app.chrona.oss.data.prefs.UserPreferences
 import app.chrona.oss.data.prefs.UserPrefs
 import app.chrona.oss.data.repository.ChronaRepository
+import app.chrona.oss.data.storage.PermanentFolderStore
+import app.chrona.oss.data.storage.StorageSyncStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -136,6 +139,10 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
     private val db = ChronaDatabase.getInstance(application)
     private val repo = ChronaRepository(db)
     private val prefsStore = UserPreferences(application)
+    private val folderStore = PermanentFolderStore(application)
+
+    private val _syncStatus = MutableStateFlow(StorageSyncStatus())
+    val syncStatus: StateFlow<StorageSyncStatus> = _syncStatus.asStateFlow()
 
     val prefs: StateFlow<UserPrefs> = prefsStore.prefsFlow.stateIn(
         viewModelScope,
@@ -194,6 +201,69 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             repo.ensureDefaultCategories()
+            val customUri = prefsStore.prefsFlow.first().customStorageUri
+            // Automatically read permanent on-device folder on every launch
+            val (loaded, readStatus) = folderStore.readSnapshot(customUri.ifBlank { null })
+            if (loaded != null) {
+                val merged = repo.mergeSnapshot(loaded)
+                val current = repo.buildSnapshot()
+                _syncStatus.value = if (merged > 0) {
+                    readStatus.copy(
+                        lastRecordCount = current.totalRecords,
+                        message = "Loaded $merged new record(s) from folder"
+                    )
+                } else {
+                    readStatus.copy(
+                        lastRecordCount = current.totalRecords,
+                        message = "Synced on launch"
+                    )
+                }
+            } else {
+                // First launch or empty folder: auto-create Documents/Chrona/chrona_data.json immediately
+                val snapshot = repo.buildSnapshot()
+                _syncStatus.value = folderStore.writeSnapshot(snapshot, customUri.ifBlank { null })
+            }
+        }
+    }
+
+    private fun scheduleAutoSync() {
+        viewModelScope.launch {
+            val customUri = prefsStore.prefsFlow.first().customStorageUri.ifBlank { null }
+            val snapshot = repo.buildSnapshot()
+            _syncStatus.value = folderStore.writeSnapshot(snapshot, customUri)
+        }
+    }
+
+    fun syncFolderNow() = scheduleAutoSync()
+
+    fun reloadFromFolder() {
+        viewModelScope.launch {
+            val customUri = prefsStore.prefsFlow.first().customStorageUri.ifBlank { null }
+            val (loaded, status) = folderStore.readSnapshot(customUri)
+            if (loaded != null) {
+                val added = repo.mergeSnapshot(loaded)
+                val current = repo.buildSnapshot()
+                _syncStatus.value = status.copy(
+                    lastRecordCount = current.totalRecords,
+                    message = if (added > 0) "Restored $added record(s)" else "Already up to date"
+                )
+            } else {
+                _syncStatus.value = status
+            }
+        }
+    }
+
+    fun setCustomStorageFolder(uriString: String) {
+        viewModelScope.launch {
+            prefsStore.setCustomStorageUri(uriString)
+            val custom = uriString.ifBlank { null }
+            // Read any existing file first so reconnecting after reinstall restores data!
+            val (loaded, _) = folderStore.readSnapshot(custom)
+            if (loaded != null) {
+                repo.mergeSnapshot(loaded)
+            }
+            val mergedSnapshot = repo.buildSnapshot()
+            _syncStatus.value = folderStore.writeSnapshot(mergedSnapshot, custom)
         }
     }
 
@@ -246,21 +316,31 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
                     scalarValue = res.scalarValue
                 )
             )
+            scheduleAutoSync()
         }
         _expression.value = if (res.isScalar) formatted else formatted
         _calcResult.value = TimeExpressionEngine.evaluate(_expression.value)
     }
 
     fun toggleHistoryPin(item: CalculationHistoryEntity) {
-        viewModelScope.launch { repo.togglePin(item.id, !item.isPinned) }
+        viewModelScope.launch {
+            repo.togglePin(item.id, !item.isPinned)
+            scheduleAutoSync()
+        }
     }
 
     fun deleteHistoryItem(item: CalculationHistoryEntity) {
-        viewModelScope.launch { repo.deleteHistory(item) }
+        viewModelScope.launch {
+            repo.deleteHistory(item)
+            scheduleAutoSync()
+        }
     }
 
     fun clearUnpinnedHistory() {
-        viewModelScope.launch { repo.clearUnpinnedHistory() }
+        viewModelScope.launch {
+            repo.clearUnpinnedHistory()
+            scheduleAutoSync()
+        }
     }
 
     // --- Time Between ---
@@ -334,24 +414,37 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
             } else {
                 repo.saveDurationEntry(entity)
             }
+            scheduleAutoSync()
         }
     }
 
     fun deleteDurationEntry(entry: DurationEntryEntity) {
-        viewModelScope.launch { repo.deleteDurationEntry(entry) }
+        viewModelScope.launch {
+            repo.deleteDurationEntry(entry)
+            scheduleAutoSync()
+        }
     }
 
     fun clearAllDurations() {
-        viewModelScope.launch { repo.clearAllDurationEntries() }
+        viewModelScope.launch {
+            repo.clearAllDurationEntries()
+            scheduleAutoSync()
+        }
     }
 
     fun addCategory(name: String, colorHex: Long) {
         if (name.isBlank()) return
-        viewModelScope.launch { repo.addCategory(name, colorHex) }
+        viewModelScope.launch {
+            repo.addCategory(name, colorHex)
+            scheduleAutoSync()
+        }
     }
 
     fun deleteCategory(category: DurationCategoryEntity) {
-        viewModelScope.launch { repo.deleteCategory(category) }
+        viewModelScope.launch {
+            repo.deleteCategory(category)
+            scheduleAutoSync()
+        }
     }
 
     // --- Date Calculator ---
@@ -374,12 +467,16 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
                     birthDateIso = a.birthDate.toString()
                 )
             )
+            scheduleAutoSync()
         }
         _age.update { it.copy(personName = "") }
     }
 
     fun deleteBirthday(entity: SavedBirthdayEntity) {
-        viewModelScope.launch { repo.deleteBirthday(entity) }
+        viewModelScope.launch {
+            repo.deleteBirthday(entity)
+            scheduleAutoSync()
+        }
     }
 
     // --- Work Shift & Pay ---
@@ -411,11 +508,15 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
                     currencySymbol = cur
                 )
             )
+            scheduleAutoSync()
         }
     }
 
     fun deleteShift(entity: WorkShiftEntity) {
-        viewModelScope.launch { repo.deleteShift(entity) }
+        viewModelScope.launch {
+            repo.deleteShift(entity)
+            scheduleAutoSync()
+        }
     }
 
     // --- Settings ---
@@ -426,5 +527,8 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
     fun setPrecision(p: Int) = viewModelScope.launch { prefsStore.setDecimalPrecision(p) }
     fun setCurrency(symbol: String) = viewModelScope.launch { prefsStore.setCurrencySymbol(symbol) }
     fun setHolidayRegion(region: String) = viewModelScope.launch { prefsStore.setHolidayRegion(region) }
-    fun clearAllData() = viewModelScope.launch { repo.clearAllData() }
+    fun clearAllData() = viewModelScope.launch {
+        repo.clearAllData()
+        scheduleAutoSync()
+    }
 }

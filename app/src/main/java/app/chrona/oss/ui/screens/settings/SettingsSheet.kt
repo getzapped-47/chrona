@@ -1,6 +1,10 @@
 package app.chrona.oss.ui.screens.settings
 
+import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,12 +13,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -29,27 +40,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chrona.oss.data.prefs.ThemeMode
 import app.chrona.oss.data.prefs.UserPrefs
+import app.chrona.oss.data.storage.StorageSyncStatus
 import app.chrona.oss.ui.theme.ChronaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     prefs: UserPrefs,
+    syncStatus: StorageSyncStatus,
     onThemeMode: (ThemeMode) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
     onUse24Hour: (Boolean) -> Unit,
     onHaptics: (Boolean) -> Unit,
     onPrecision: (Int) -> Unit,
     onCurrency: (String) -> Unit,
+    onPickStorageFolder: (String) -> Unit,
+    onSyncNow: () -> Unit,
+    onReloadFromFolder: () -> Unit,
     onClearAllData: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val ext = ChronaTokens.colors
     var confirmClear by remember { mutableStateOf(false) }
+
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+            onPickStorageFolder(uri.toString())
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -65,6 +93,95 @@ fun SettingsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text("Settings", style = MaterialTheme.typography.titleLarge)
+
+            // Permanent Device Folder Focus Block (auto-created & read on every launch)
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = ext.tonal,
+                border = BorderStroke(0.75.dp, ext.hairline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.FolderOpen,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Text(
+                            "Permanent data folder",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    Text(
+                        text = syncStatus.locationLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "${syncStatus.message} · Read automatically on every launch",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            onClick = { folderLauncher.launch(null) },
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(15.dp))
+                                Text("Choose folder", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary)
+                            }
+                        }
+                        Surface(
+                            onClick = onSyncNow,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Text("Sync now", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        Surface(
+                            onClick = onReloadFromFolder,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Text("Reload", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
 
             // Theme mode chips
             Text("Appearance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -100,7 +217,7 @@ fun SettingsSheet(
                 )
             }
 
-            HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
+            HorizontalDivider(thickness = 0.5.dp, color = ext.hairline)
 
             ToggleRow(
                 title = "24-hour clock",
@@ -115,7 +232,6 @@ fun SettingsSheet(
                 onCheckedChange = onHaptics
             )
 
-            // Decimal precision
             Text("Decimal precision", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 2, 3, 4).forEach { p ->
@@ -135,7 +251,6 @@ fun SettingsSheet(
                 }
             }
 
-            // Currency symbol
             Text("Shift currency", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -158,25 +273,17 @@ fun SettingsSheet(
                 }
             }
 
-            HorizontalDivider(thickness = 0.75.dp, color = ext.hairline)
+            HorizontalDivider(thickness = 0.5.dp, color = ext.hairline)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("Local storage only", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
-                    Text("No ads, no analytics, zero internet permission", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            Text("Local storage only", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+            Text("No ads, no analytics, zero internet permission. Your data stays in Documents/Chrona/.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             TextButton(onClick = { confirmClear = true }) {
                 Text("Delete all saved records", color = ext.coral)
             }
 
             Text(
-                text = "Chrona v3.1.0 · One UI 9 · MIT Open Source",
+                text = "Chrona v3.2.0 · One UI 9 · MIT Open Source",
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.textTertiary
             )
@@ -188,7 +295,7 @@ fun SettingsSheet(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("Delete all records?") },
-            text = { Text("This clears calculation history, saved durations, birthdays, and shift logs on this device.") },
+            text = { Text("This clears calculation history, saved durations, birthdays, and shift logs locally and updates your permanent folder file.") },
             confirmButton = {
                 TextButton(onClick = {
                     onClearAllData()

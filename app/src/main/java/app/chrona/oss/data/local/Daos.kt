@@ -13,6 +13,9 @@ interface CalculationHistoryDao {
     @Query("SELECT * FROM calculation_history ORDER BY isPinned DESC, createdAt DESC")
     fun observeAll(): Flow<List<CalculationHistoryEntity>>
 
+    @Query("SELECT * FROM calculation_history ORDER BY isPinned DESC, createdAt DESC")
+    suspend fun getAll(): List<CalculationHistoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: CalculationHistoryEntity): Long
 
@@ -34,6 +37,9 @@ interface DurationCategoryDao {
     @Query("SELECT * FROM duration_categories ORDER BY createdAt ASC")
     fun observeAll(): Flow<List<DurationCategoryEntity>>
 
+    @Query("SELECT * FROM duration_categories ORDER BY createdAt ASC")
+    suspend fun getAll(): List<DurationCategoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DurationCategoryEntity): Long
 
@@ -51,6 +57,9 @@ interface DurationCategoryDao {
 interface DurationEntryDao {
     @Query("SELECT * FROM duration_entries ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<DurationEntryEntity>>
+
+    @Query("SELECT * FROM duration_entries ORDER BY createdAt DESC")
+    suspend fun getAll(): List<DurationEntryEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DurationEntryEntity): Long
@@ -70,6 +79,9 @@ interface SavedBirthdayDao {
     @Query("SELECT * FROM saved_birthdays ORDER BY name ASC")
     fun observeAll(): Flow<List<SavedBirthdayEntity>>
 
+    @Query("SELECT * FROM saved_birthdays ORDER BY name ASC")
+    suspend fun getAll(): List<SavedBirthdayEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: SavedBirthdayEntity): Long
 
@@ -84,6 +96,9 @@ interface SavedBirthdayDao {
 interface WorkShiftDao {
     @Query("SELECT * FROM work_shifts ORDER BY shiftDateIso DESC, createdAt DESC")
     fun observeAll(): Flow<List<WorkShiftEntity>>
+
+    @Query("SELECT * FROM work_shifts ORDER BY shiftDateIso DESC, createdAt DESC")
+    suspend fun getAll(): List<WorkShiftEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: WorkShiftEntity): Long

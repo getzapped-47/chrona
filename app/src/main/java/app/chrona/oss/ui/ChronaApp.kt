@@ -62,6 +62,7 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
     val birthdays by viewModel.birthdays.collectAsStateWithLifecycle()
     val shift by viewModel.shift.collectAsStateWithLifecycle()
     val shifts by viewModel.shifts.collectAsStateWithLifecycle()
+    val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(1) }
     var showAddDuration by remember { mutableStateOf(false) }
@@ -229,12 +230,16 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
         if (showSettings) {
             SettingsSheet(
                 prefs = prefs,
+                syncStatus = syncStatus,
                 onThemeMode = viewModel::setThemeMode,
                 onDynamicColor = viewModel::setDynamicColor,
                 onUse24Hour = viewModel::setUse24Hour,
                 onHaptics = viewModel::setHaptics,
                 onPrecision = viewModel::setPrecision,
                 onCurrency = viewModel::setCurrency,
+                onPickStorageFolder = viewModel::setCustomStorageFolder,
+                onSyncNow = viewModel::syncFolderNow,
+                onReloadFromFolder = viewModel::reloadFromFolder,
                 onClearAllData = viewModel::clearAllData,
                 onDismiss = { showSettings = false }
             )

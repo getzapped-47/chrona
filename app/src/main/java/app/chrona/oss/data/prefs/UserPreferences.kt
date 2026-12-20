@@ -24,7 +24,8 @@ data class UserPrefs(
     val defaultHourlyRate: Double = 25.0,
     val defaultRegularHours: Double = 8.0,
     val defaultOvertimeMultiplier: Double = 1.5,
-    val holidayRegion: String = "INDIA"
+    val holidayRegion: String = "INDIA",
+    val customStorageUri: String = ""
 )
 
 class UserPreferences(private val context: Context) {
@@ -40,6 +41,7 @@ class UserPreferences(private val context: Context) {
         val REGULAR_HOURS = doublePreferencesKey("default_regular_hours")
         val OT_MULTIPLIER = doublePreferencesKey("default_ot_multiplier")
         val HOLIDAY_REGION = stringPreferencesKey("holiday_region")
+        val CUSTOM_STORAGE_URI = stringPreferencesKey("custom_storage_uri")
     }
 
     val prefsFlow: Flow<UserPrefs> = context.dataStore.data.map { prefs ->
@@ -56,7 +58,8 @@ class UserPreferences(private val context: Context) {
             defaultHourlyRate = prefs[Keys.HOURLY_RATE] ?: 25.0,
             defaultRegularHours = prefs[Keys.REGULAR_HOURS] ?: 8.0,
             defaultOvertimeMultiplier = prefs[Keys.OT_MULTIPLIER] ?: 1.5,
-            holidayRegion = prefs[Keys.HOLIDAY_REGION] ?: "INDIA"
+            holidayRegion = prefs[Keys.HOLIDAY_REGION] ?: "INDIA",
+            customStorageUri = prefs[Keys.CUSTOM_STORAGE_URI] ?: ""
         )
     }
 
@@ -67,6 +70,7 @@ class UserPreferences(private val context: Context) {
     suspend fun setDecimalPrecision(precision: Int) = context.dataStore.edit { it[Keys.PRECISION] = precision.coerceIn(1, 4) }
     suspend fun setCurrencySymbol(symbol: String) = context.dataStore.edit { it[Keys.CURRENCY] = symbol }
     suspend fun setHolidayRegion(region: String) = context.dataStore.edit { it[Keys.HOLIDAY_REGION] = region }
+    suspend fun setCustomStorageUri(uri: String) = context.dataStore.edit { it[Keys.CUSTOM_STORAGE_URI] = uri }
     suspend fun setPayDefaults(rate: Double, regularHours: Double, otMultiplier: Double) {
         context.dataStore.edit {
             it[Keys.HOURLY_RATE] = rate
