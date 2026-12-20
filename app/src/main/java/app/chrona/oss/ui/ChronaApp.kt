@@ -156,6 +156,8 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
                             2 -> DateCalculatorScreen(
                                 state = dateCalc,
                                 use24Hour = prefs.use24Hour,
+                                holidayRegionCode = prefs.holidayRegion,
+                                onHolidayRegionChange = viewModel::setHolidayRegion,
                                 onUpdate = viewModel::updateDateCalc,
                                 onMenuClick = openDrawer
                             )

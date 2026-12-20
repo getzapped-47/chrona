@@ -176,7 +176,7 @@ fun SettingsSheet(
             }
 
             Text(
-                text = "Chrona v3.0.0 · One UI 9 · MIT Open Source",
+                text = "Chrona v3.1.0 · One UI 9 · MIT Open Source",
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.textTertiary
             )

@@ -425,5 +425,6 @@ class ChronaViewModel(application: Application) : AndroidViewModel(application) 
     fun setHaptics(enabled: Boolean) = viewModelScope.launch { prefsStore.setHapticsEnabled(enabled) }
     fun setPrecision(p: Int) = viewModelScope.launch { prefsStore.setDecimalPrecision(p) }
     fun setCurrency(symbol: String) = viewModelScope.launch { prefsStore.setCurrencySymbol(symbol) }
+    fun setHolidayRegion(region: String) = viewModelScope.launch { prefsStore.setHolidayRegion(region) }
     fun clearAllData() = viewModelScope.launch { repo.clearAllData() }
 }

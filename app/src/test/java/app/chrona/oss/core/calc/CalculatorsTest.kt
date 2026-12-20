@@ -76,4 +76,29 @@ class CalculatorsTest {
         assertEquals(20.0, breakdown.differentialPay, 0.0001)
         assertEquals(240.0, breakdown.totalGrossPay, 0.0001)
     }
+
+    @Test
+    fun holidayCalendarFindsIndianNationalAndFestivals() {
+        val republicDay = HolidayCalendar.holidaysOn(LocalDate.of(2026, 1, 26), HolidayRegion.INDIA)
+        assertEquals(1, republicDay.size)
+        assertEquals("Republic Day", republicDay[0].name)
+        assertEquals(HolidayType.NATIONAL, republicDay[0].type)
+
+        val diwali2026 = HolidayCalendar.holidaysOn(LocalDate.of(2026, 11, 8), HolidayRegion.INDIA)
+        assertEquals("Diwali (Deepavali)", diwali2026[0].name)
+
+        val diwali2027 = HolidayCalendar.holidaysOn(LocalDate.of(2027, 10, 29), HolidayRegion.INDIA)
+        assertEquals("Diwali (Deepavali)", diwali2027[0].name)
+    }
+
+    @Test
+    fun holidayCalendarCountsWeekdayHolidaysInRange() {
+        // Jan 25 to Jan 27, 2026 includes Republic Day (Mon Jan 26)
+        val weekdayHols = HolidayCalendar.weekdayHolidayCountBetween(
+            start = LocalDate.of(2026, 1, 25),
+            end = LocalDate.of(2026, 1, 27),
+            region = HolidayRegion.INDIA
+        )
+        assertEquals(1L, weekdayHols)
+    }
 }
