@@ -1,11 +1,8 @@
 package app.chrona.oss.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +26,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +49,9 @@ data class ChronaNavItem(
 )
 
 /**
- * Floating inset Apple Liquid Glass Side Navigation Panel.
- * Preserves the exact beloved menu structure (brand header → Settings → modes)
- * inside a hovering translucent glass card with Apple system squircle icon badges.
+ * Samsung One UI 9-inspired frosted navigation drawer.
+ * Features signature Samsung Squircle app icon & badges, matte Focus Block grouping,
+ * clean Settings block at the top, and smooth rounded pill active selection.
  */
 @Composable
 fun ChronaDrawerContent(
@@ -67,201 +63,154 @@ fun ChronaDrawerContent(
     modifier: Modifier = Modifier
 ) {
     val ext = ChronaTokens.colors
-    val panelShape = RoundedCornerShape(34.dp)
 
     ModalDrawerSheet(
-        modifier = modifier
-            .width(316.dp)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
-        drawerContainerColor = Color.Transparent,
-        drawerTonalElevation = 0.dp,
-        drawerShape = panelShape
+        modifier = modifier.width(304.dp),
+        drawerContainerColor = if (ext.isDark) Color(0xEE101218) else Color(0xF5F4F6FA),
+        drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
     ) {
-        LiquidGlassBox(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            shape = panelShape,
-            tintColor = if (ext.isDark) Color(0xCC121218) else Color(0xD9FFFFFF),
-            elevation = 20.dp
+                .fillMaxHeight()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
+            Spacer(Modifier.height(14.dp))
+
+            // Centered Samsung Squircle Brand Header
             Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 22.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Centered Glass Brand Mark
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(SamsungSquircle)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .shadow(14.dp, RoundedCornerShape(19.dp), spotColor = Color(0x660A84FF))
-                            .clip(RoundedCornerShape(19.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(Color(0xFF47A9FF), Color(0xFF0A84FF), Color(0xFF5E5CE6))
-                                )
-                            )
-                            .border(
-                                1.dp,
-                                Brush.linearGradient(listOf(Color(0xCCFFFFFF), Color(0x22FFFFFF))),
-                                RoundedCornerShape(19.dp)
-                            ),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
+                            Text("−", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
-                                Text("−", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
-                            }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Text("=", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.96f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("=", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
                                 Box(
                                     modifier = Modifier
-                                        .size(16.dp)
+                                        .size(2.6.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.94f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(2.5.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF0A84FF))
-                                    )
-                                }
+                                        .background(MaterialTheme.colorScheme.primary)
+                                )
                             }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Chrona",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "v$versionName",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = ext.textTertiary
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // Matte Focus Block for Settings (matches reference menu placement)
+            Surface(
+                onClick = onOpenSettings,
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.75.dp, ext.hairline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    OneUiSquircleBadge(
+                        icon = Icons.Rounded.Settings,
+                        contentDescription = "Settings",
+                        backgroundColor = ext.tonal,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        size = 36.dp
+                    )
                     Text(
-                        text = "Chrona",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 21.sp,
-                            letterSpacing = (-0.5).sp
-                        ),
+                        text = "Settings",
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "v$versionName · Liquid Glass",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = ext.textTertiary
-                    )
                 }
+            }
 
-                Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
 
-                // Grouped iOS-style Settings Row
-                LiquidGlassBox(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    tintColor = ext.tonal,
-                    onClick = onOpenSettings
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(Color(0xFF8E8E93)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = "Settings",
-                                tint = Color.White,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        Text(
-                            text = "Settings",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = ext.hairline)
-                Spacer(Modifier.height(14.dp))
-
-                // Navigation modes in a sleek grouped glass stack
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Grouped Focus Block containing all 5 navigation modes
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.75.dp, ext.hairline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(8.dp)) {
                     items.forEachIndexed { index, item ->
                         val selected = index == selectedIndex
-                        val pillFill by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                Color.Transparent
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "drawerPill"
+                        val rowBg by animateColorAsState(
+                            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            label = "oneUiDrawerBg"
                         )
-                        val titleColor by animateColorAsState(
+                        val titleFg by animateColorAsState(
                             targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onBackground,
-                            label = "drawerTitle"
-                        )
-                        val borderAlpha by animateFloatAsState(
-                            targetValue = if (selected) 0.45f else 0f,
-                            label = "drawerRim"
+                            label = "oneUiDrawerFg"
                         )
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(pillFill)
-                                .border(
-                                    width = 0.8.dp,
-                                    color = Color.White.copy(alpha = borderAlpha),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
+                                .background(rowBg)
                                 .clickable { onSelect(index) }
                                 .padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(13.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) Color.White.copy(alpha = 0.22f) else item.badgeColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
+                            OneUiSquircleBadge(
+                                icon = item.icon,
+                                contentDescription = item.label,
+                                backgroundColor = if (selected) Color.White.copy(alpha = 0.2f) else item.badgeColor.copy(alpha = if (ext.isDark) 0.2f else 0.14f),
+                                iconTint = if (selected) Color.White else item.badgeColor,
+                                size = 36.dp
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.label,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
                                     ),
-                                    color = titleColor
+                                    color = titleFg
                                 )
                                 if (!selected) {
                                     Text(
@@ -272,37 +221,42 @@ fun ChronaDrawerContent(
                                 }
                             }
                         }
+                        if (index < items.lastIndex && !selected && (index + 1) != selectedIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 60.dp, end = 12.dp),
+                                thickness = 0.5.dp,
+                                color = ext.hairline
+                            )
+                        }
                     }
                 }
+            }
 
-                Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
 
-                // Subtle iOS-style Privacy Footer Capsule
-                LiquidGlassBox(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    tintColor = ext.tonal
+            // Subtle One UI footer pill
+            Surface(
+                shape = CircleShape,
+                color = ext.tonal.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = null,
-                            tint = ext.sage,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = "On-device only · Ad-free · MIT",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = ext.sage,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = "100% local · Ad-free · MIT",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

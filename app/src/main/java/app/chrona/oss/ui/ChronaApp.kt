@@ -74,14 +74,14 @@ fun ChronaApp(viewModel: ChronaViewModel = viewModel()) {
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
     val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
 
-    // Apple System color squircle badges for each mode in the floating glass drawer
+    // Calm Samsung One UI 9 squircle icon colors
     val navItems = remember {
         listOf(
-            ChronaNavItem("calc", "Calculator", "Time math & conversions", Icons.Rounded.Calculate, Color(0xFFFF9F0A)),
-            ChronaNavItem("between", "Time Between", "Track periods & totals", Icons.Rounded.Schedule, Color(0xFF0A84FF)),
-            ChronaNavItem("date", "Add or Subtract", "Dates & business days", Icons.Rounded.DateRange, Color(0xFF5E5CE6)),
-            ChronaNavItem("age", "Age", "Exact age & birthdays", Icons.Rounded.Cake, Color(0xFFFF375F)),
-            ChronaNavItem("shift", "Work Shift", "Pay rate & overtime", Icons.Rounded.WorkHistory, Color(0xFF30D158))
+            ChronaNavItem("calc", "Calculator", "Time math & conversions", Icons.Rounded.Calculate, Color(0xFF3E8BFF)),
+            ChronaNavItem("between", "Time Between", "Track periods & totals", Icons.Rounded.Schedule, Color(0xFF2B7FFF)),
+            ChronaNavItem("date", "Add or Subtract", "Dates & business days", Icons.Rounded.DateRange, Color(0xFF818CF8)),
+            ChronaNavItem("age", "Age", "Exact age & birthdays", Icons.Rounded.Cake, Color(0xFFF87171)),
+            ChronaNavItem("shift", "Work Shift", "Pay rate & overtime", Icons.Rounded.WorkHistory, Color(0xFF34D399))
         )
     }
 

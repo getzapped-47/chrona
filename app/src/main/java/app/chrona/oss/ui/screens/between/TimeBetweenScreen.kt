@@ -1,5 +1,6 @@
 package app.chrona.oss.ui.screens.between
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -24,7 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.UnfoldMore
@@ -32,11 +32,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -64,7 +66,9 @@ import app.chrona.oss.core.export.ReportExporter
 import app.chrona.oss.data.local.DurationCategoryEntity
 import app.chrona.oss.data.local.DurationEntryEntity
 import app.chrona.oss.ui.components.ChronaTopBar
-import app.chrona.oss.ui.components.LiquidGlassBox
+import app.chrona.oss.ui.components.OneUiBlurPill
+import app.chrona.oss.ui.components.OneUiSquircleBadge
+import app.chrona.oss.ui.components.SamsungSquircle
 import app.chrona.oss.ui.components.formatTime
 import app.chrona.oss.ui.state.DurationSort
 import app.chrona.oss.ui.theme.ChronaTokens
@@ -74,11 +78,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Apple iOS 26 Liquid Glass Time Between screen:
- * - Floating glass menu orb + centered title + glass action capsule (Sort + More)
- * - Luminous tinted glass summary banner ("12 periods   12hr 46min >")
- * - Translucent glass filter pills & floating period cards with specular rims
- * - Glowing Liquid Glass + orb FAB
+ * Samsung One UI 9 Time Between Screen:
+ * - Matte OLED-friendly canvas + prominent 26dp rounded Focus Block cards
+ * - Calm Viewing Area summary banner ("12 periods   12hr 46min >")
+ * - Contextual frosted pills for menu, sort/more capsule, and filter chips
+ * - Samsung Squircle + FAB comfortably placed in lower-right thumb reach
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,32 +129,19 @@ fun TimeBetweenScreen(
                 title = "Time Between",
                 onMenuClick = onMenuClick,
                 actions = {
-                    // Single iOS 26 floating glass capsule grouping Sort + More
-                    LiquidGlassBox(
+                    OneUiBlurPill(
                         shape = CircleShape,
-                        tintColor = ext.glassElevated,
-                        elevation = 4.dp
+                        containerColor = ext.glassSurface
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.height(42.dp).padding(horizontal = 2.dp)
+                            modifier = Modifier.height(40.dp).padding(horizontal = 2.dp)
                         ) {
                             Box {
-                                IconButton(
-                                    onClick = { showSortMenu = true },
-                                    modifier = Modifier.size(38.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.UnfoldMore,
-                                        contentDescription = "Sort",
-                                        tint = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                IconButton(onClick = { showSortMenu = true }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Icons.Rounded.UnfoldMore, contentDescription = "Sort", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
                                 }
-                                DropdownMenu(
-                                    expanded = showSortMenu,
-                                    onDismissRequest = { showSortMenu = false }
-                                ) {
+                                DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                                     DurationSort.entries.forEach { option ->
                                         DropdownMenuItem(
                                             text = {
@@ -168,23 +159,11 @@ fun TimeBetweenScreen(
                                     }
                                 }
                             }
-
                             Box {
-                                IconButton(
-                                    onClick = { showOverflow = true },
-                                    modifier = Modifier.size(38.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MoreHoriz,
-                                        contentDescription = "More",
-                                        tint = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                IconButton(onClick = { showOverflow = true }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
                                 }
-                                DropdownMenu(
-                                    expanded = showOverflow,
-                                    onDismissRequest = { showOverflow = false }
-                                ) {
+                                DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                                     DropdownMenuItem(
                                         text = { Text("Export PDF report") },
                                         leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, contentDescription = null) },
@@ -226,14 +205,13 @@ fun TimeBetweenScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Luminous Liquid Glass Summary Banner
+                // One UI 9 Matte Blue Summary Focus Block
                 item {
-                    LiquidGlassBox(
-                        shape = RoundedCornerShape(22.dp),
-                        tintColor = ext.bannerSurface,
-                        borderTopColor = ext.bannerBorder,
-                        elevation = if (ext.isDark) 0.dp else 6.dp,
+                    Surface(
                         onClick = { if (filtered.isNotEmpty()) showSummary = true },
+                        shape = RoundedCornerShape(26.dp),
+                        color = ext.bannerSurface,
+                        border = BorderStroke(0.75.dp, ext.bannerBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -246,16 +224,14 @@ fun TimeBetweenScreen(
                             Column {
                                 Text(
                                     text = if (filtered.size == 1) "1 period" else "${filtered.size} periods",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     color = ext.bannerText
                                 )
+                                Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = "${String.format("%.${precision}f", totalDuration.totalHours)} hrs total",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                    color = ext.bannerText.copy(alpha = 0.65f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Row(
@@ -272,7 +248,7 @@ fun TimeBetweenScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.ChevronRight,
                                     contentDescription = "Open summary",
-                                    tint = ext.bannerText.copy(alpha = 0.65f),
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -280,7 +256,7 @@ fun TimeBetweenScreen(
                     }
                 }
 
-                // Translucent Glass Category Filter Pills
+                // Matte Frosted Category Filter Pills
                 if (categories.isNotEmpty() && entries.isNotEmpty()) {
                     item {
                         Row(
@@ -289,10 +265,11 @@ fun TimeBetweenScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            LiquidGlassBox(
+                            Surface(
+                                onClick = { filterCategoryId = null },
                                 shape = CircleShape,
-                                tintColor = if (filterCategoryId == null) MaterialTheme.colorScheme.primary else ext.glassSurface,
-                                onClick = { filterCategoryId = null }
+                                color = if (filterCategoryId == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                border = if (filterCategoryId == null) null else BorderStroke(0.75.dp, ext.hairline)
                             ) {
                                 Text(
                                     text = "All",
@@ -304,11 +281,11 @@ fun TimeBetweenScreen(
                             categories.forEach { cat ->
                                 val active = filterCategoryId == cat.id
                                 val dotColor = Color(cat.colorHex)
-                                LiquidGlassBox(
+                                Surface(
+                                    onClick = { filterCategoryId = if (active) null else cat.id },
                                     shape = CircleShape,
-                                    tintColor = if (active) dotColor.copy(alpha = 0.25f) else ext.glassSurface,
-                                    borderTopColor = if (active) dotColor.copy(alpha = 0.7f) else ext.glassBorderTop,
-                                    onClick = { filterCategoryId = if (active) null else cat.id }
+                                    color = if (active) dotColor.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(0.75.dp, if (active) dotColor.copy(alpha = 0.6f) else ext.hairline)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -330,34 +307,26 @@ fun TimeBetweenScreen(
 
                 if (filtered.isEmpty()) {
                     item {
-                        LiquidGlassBox(
+                        Surface(
                             shape = RoundedCornerShape(26.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline),
                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 44.dp),
+                                    .padding(horizontal = 24.dp, vertical = 42.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(RoundedCornerShape(17.dp))
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(Color(0xFF47A9FF), Color(0xFF0A84FF))
-                                            )
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Schedule,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
+                                OneUiSquircleBadge(
+                                    icon = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    size = 54.dp,
+                                    iconSize = 26.dp
+                                )
                                 Spacer(Modifier.height(14.dp))
                                 Text(
                                     text = "No time periods yet",
@@ -366,7 +335,7 @@ fun TimeBetweenScreen(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Tap + to track start & end times with breaks, labels, and instant totals.",
+                                    text = "Tap the + button below to add a start and end time with optional breaks and labels.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -380,16 +349,17 @@ fun TimeBetweenScreen(
                         val eDate = entryEndDate(entry, sDate)
                         val dateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d yyyy")
 
-                        LiquidGlassBox(
-                            shape = RoundedCornerShape(24.dp),
+                        Surface(
                             onClick = { onEditEntry(entry) },
-                            elevation = if (ext.isDark) 0.dp else 4.dp,
+                            shape = RoundedCornerShape(26.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.75.dp, ext.hairline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                                    .padding(horizontal = 20.dp, vertical = 17.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -440,7 +410,7 @@ fun TimeBetweenScreen(
                                 ) {
                                     SplitDurationText(
                                         duration = TimeDuration(entry.netMillis),
-                                        numberSize = 25.sp,
+                                        numberSize = 24.sp,
                                         unitSize = 13.5.sp,
                                         numberColor = MaterialTheme.colorScheme.onSurface,
                                         unitColor = MaterialTheme.colorScheme.primary
@@ -460,7 +430,7 @@ fun TimeBetweenScreen(
                                             }
                                             Text(
                                                 text = entry.title.ifBlank { cat?.name.orEmpty() },
-                                                style = MaterialTheme.typography.labelLarge,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -475,28 +445,24 @@ fun TimeBetweenScreen(
             }
         }
 
-        // Luminous Liquid Glass Floating + Orb
-        LiquidGlassBox(
-            shape = CircleShape,
-            tintColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
-            borderTopColor = Color.White.copy(alpha = 0.65f),
-            borderBottomColor = Color(0x33000000),
-            elevation = 14.dp,
+        // Signature Samsung Squircle Floating Action Button
+        FloatingActionButton(
             onClick = onAddClick,
+            shape = SamsungSquircle,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = Color.White,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = 22.dp)
-                .size(62.dp)
+                .size(60.dp)
         ) {
-            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Add time period",
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "Add time period",
+                modifier = Modifier.size(30.dp)
+            )
         }
     }
 
@@ -534,7 +500,7 @@ fun TimeBetweenScreen(
 
                 SplitDurationText(
                     duration = totalDuration,
-                    numberSize = 38.sp,
+                    numberSize = 36.sp,
                     unitSize = 18.sp,
                     numberColor = MaterialTheme.colorScheme.onSurface,
                     unitColor = MaterialTheme.colorScheme.primary
@@ -592,22 +558,22 @@ fun SplitDurationText(
     val parts = duration.breakdown(includeDays = duration.absMillis >= 86_400_000L * 2)
     val text = buildAnnotatedString {
         if (parts.negative) {
-            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.Light)) {
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) {
                 append("−")
             }
         }
         if (parts.days > 0) {
-            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.Normal)) { append("${parts.days}") }
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.days}") }
             withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) { append("d ") }
         }
         if (parts.hours > 0) {
-            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.Normal)) { append("${parts.hours}") }
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.hours}") }
             withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) {
                 append(if (parts.minutes > 0) "hr " else "hr")
             }
         }
         if (parts.minutes > 0 || (parts.days == 0L && parts.hours == 0L)) {
-            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.Normal)) { append("${parts.minutes}") }
+            withStyle(SpanStyle(color = numberColor, fontSize = numberSize, fontWeight = FontWeight.SemiBold)) { append("${parts.minutes}") }
             withStyle(SpanStyle(color = unitColor, fontSize = unitSize, fontWeight = FontWeight.Medium)) { append("min") }
         }
     }

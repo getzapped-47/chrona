@@ -24,10 +24,9 @@ data class ChronaExtendedColors(
     val isDark: Boolean,
     val isAmoled: Boolean,
     val glassSurface: Color,
-    val glassElevated: Color,
     val glassBorderTop: Color,
     val glassBorderBottom: Color,
-    val glassSpecular: Color,
+    val surfaceElevated: Color,
     val hairline: Color,
     val tonal: Color,
     val tonalStrong: Color,
@@ -35,8 +34,6 @@ data class ChronaExtendedColors(
     val bannerSurface: Color,
     val bannerBorder: Color,
     val bannerText: Color,
-    val orange: Color,
-    val orangeContainer: Color,
     val sage: Color,
     val sageContainer: Color,
     val amber: Color,
@@ -50,11 +47,10 @@ data class ChronaExtendedColors(
 private val LightExtended = ChronaExtendedColors(
     isDark = false,
     isAmoled = false,
-    glassSurface = ChronaColors.LightGlass,
-    glassElevated = Color(0xCCFFFFFF),
-    glassBorderTop = ChronaColors.LightGlassBorderTop,
-    glassBorderBottom = ChronaColors.LightGlassBorderBottom,
-    glassSpecular = Color(0x66FFFFFF),
+    glassSurface = ChronaColors.LightBlurSurface,
+    glassBorderTop = ChronaColors.LightBlurBorder,
+    glassBorderBottom = ChronaColors.LightBlurBorder,
+    surfaceElevated = ChronaColors.LightSurfaceElevated,
     hairline = ChronaColors.LightHairline,
     tonal = ChronaColors.LightTonal,
     tonalStrong = ChronaColors.LightTonalStrong,
@@ -62,14 +58,12 @@ private val LightExtended = ChronaExtendedColors(
     bannerSurface = ChronaColors.BannerLight,
     bannerBorder = ChronaColors.BannerBorderLight,
     bannerText = ChronaColors.LightTextPrimary,
-    orange = ChronaColors.OrangeLight,
-    orangeContainer = ChronaColors.OrangeContainerLight,
-    sage = ChronaColors.GreenLight,
-    sageContainer = ChronaColors.GreenContainerLight,
+    sage = ChronaColors.SageLight,
+    sageContainer = ChronaColors.SageContainerLight,
     amber = ChronaColors.AmberLight,
     amberContainer = ChronaColors.AmberContainerLight,
-    coral = ChronaColors.PinkLight,
-    coralContainer = ChronaColors.PinkContainerLight,
+    coral = ChronaColors.CoralLight,
+    coralContainer = ChronaColors.CoralContainerLight,
     violet = ChronaColors.IndigoLight,
     violetContainer = ChronaColors.IndigoContainerLight
 )
@@ -77,26 +71,23 @@ private val LightExtended = ChronaExtendedColors(
 private val DarkExtended = ChronaExtendedColors(
     isDark = true,
     isAmoled = false,
-    glassSurface = ChronaColors.DarkGlass,
-    glassElevated = Color(0xAD23232B),
-    glassBorderTop = ChronaColors.DarkGlassBorderTop,
-    glassBorderBottom = ChronaColors.DarkGlassBorderBottom,
-    glassSpecular = Color(0x1CFFFFFF),
+    glassSurface = ChronaColors.DarkBlurSurface,
+    glassBorderTop = ChronaColors.DarkBlurBorder,
+    glassBorderBottom = ChronaColors.DarkBlurBorder,
+    surfaceElevated = ChronaColors.DarkSurfaceElevated,
     hairline = ChronaColors.DarkHairline,
     tonal = ChronaColors.DarkTonal,
     tonalStrong = ChronaColors.DarkTonalStrong,
     textTertiary = ChronaColors.DarkTextTertiary,
     bannerSurface = ChronaColors.BannerDark,
     bannerBorder = ChronaColors.BannerBorderDark,
-    bannerText = Color.White,
-    orange = ChronaColors.OrangeDark,
-    orangeContainer = ChronaColors.OrangeContainerDark,
-    sage = ChronaColors.GreenDark,
-    sageContainer = ChronaColors.GreenContainerDark,
+    bannerText = Color(0xFFEAF2FF),
+    sage = ChronaColors.SageDark,
+    sageContainer = ChronaColors.SageContainerDark,
     amber = ChronaColors.AmberDark,
     amberContainer = ChronaColors.AmberContainerDark,
-    coral = ChronaColors.PinkDark,
-    coralContainer = ChronaColors.PinkContainerDark,
+    coral = ChronaColors.CoralDark,
+    coralContainer = ChronaColors.CoralContainerDark,
     violet = ChronaColors.IndigoDark,
     violetContainer = ChronaColors.IndigoContainerDark
 )
@@ -104,33 +95,33 @@ private val DarkExtended = ChronaExtendedColors(
 val LocalChronaColors = staticCompositionLocalOf { DarkExtended }
 
 private val ChronaLightScheme = lightColorScheme(
-    primary = ChronaColors.BlueLight,
+    primary = ChronaColors.OneUiBlueLight,
     onPrimary = Color.White,
-    primaryContainer = ChronaColors.BlueContainerLight,
-    onPrimaryContainer = ChronaColors.BlueLight,
+    primaryContainer = ChronaColors.OneUiBlueContainerLight,
+    onPrimaryContainer = ChronaColors.OneUiBlueLight,
     background = ChronaColors.LightCanvas,
     onBackground = ChronaColors.LightTextPrimary,
-    surface = ChronaColors.LightSurfaceSolid,
+    surface = ChronaColors.LightSurface,
     onSurface = ChronaColors.LightTextPrimary,
     surfaceVariant = ChronaColors.LightTonal,
     onSurfaceVariant = ChronaColors.LightTextSecondary,
     outline = ChronaColors.LightHairline,
-    error = ChronaColors.PinkLight
+    error = ChronaColors.CoralLight
 )
 
 private val ChronaDarkScheme = darkColorScheme(
-    primary = ChronaColors.BlueDark,
+    primary = ChronaColors.OneUiBlueDark,
     onPrimary = Color.White,
-    primaryContainer = ChronaColors.BlueContainerDark,
-    onPrimaryContainer = Color(0xFF70B8FF),
+    primaryContainer = ChronaColors.OneUiBlueContainerDark,
+    onPrimaryContainer = Color(0xFF7CB4FF),
     background = ChronaColors.DarkCanvas,
     onBackground = ChronaColors.DarkTextPrimary,
-    surface = ChronaColors.DarkSurfaceSolid,
+    surface = ChronaColors.DarkSurface,
     onSurface = ChronaColors.DarkTextPrimary,
     surfaceVariant = ChronaColors.DarkTonal,
     onSurfaceVariant = ChronaColors.DarkTextSecondary,
     outline = ChronaColors.DarkHairline,
-    error = ChronaColors.PinkDark
+    error = ChronaColors.CoralDark
 )
 
 @Composable
@@ -159,20 +150,13 @@ fun ChronaTheme(
     val colorScheme = if (isAmoled) {
         baseScheme.copy(
             background = ChronaColors.AmoledCanvas,
-            surface = Color(0xFF0E0E12)
+            surface = Color(0xFF101216)
         )
     } else {
         baseScheme
     }
 
-    val extended = if (dark) {
-        DarkExtended.copy(
-            isAmoled = isAmoled,
-            glassSurface = if (isAmoled) Color(0xA6141418) else ChronaColors.DarkGlass
-        )
-    } else {
-        LightExtended
-    }
+    val extended = if (dark) DarkExtended.copy(isAmoled = isAmoled) else LightExtended
 
     val view = LocalView.current
     if (!view.isInEditMode) {

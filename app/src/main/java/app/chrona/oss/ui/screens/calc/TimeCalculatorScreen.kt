@@ -43,15 +43,14 @@ import app.chrona.oss.core.calc.CalcResult
 import app.chrona.oss.core.haptics.ChronaHaptics
 import app.chrona.oss.ui.components.ChronaTopBar
 import app.chrona.oss.ui.components.ExpressiveKey
-import app.chrona.oss.ui.components.LiquidGlassBox
+import app.chrona.oss.ui.components.OneUiBlurPill
 import app.chrona.oss.ui.components.UnitConversionStrip
 import app.chrona.oss.ui.theme.ChronaTokens
 
 /**
- * Apple iOS 26 Liquid Glass Calculator:
- * - Floating glass Menu & History orbs
- * - Whisper-clean light-weight tabular result display + live glass conversion pills
- * - Circular Liquid Glass spheres with iconic Apple Calculator Orange operators & =
+ * Samsung One UI 9-inspired Time Calculator:
+ * Clean matte Viewing Area readout above comfortable Interaction Area
+ * rounded squircle keys with calm Galaxy Blue operators & equals pill.
  */
 @Composable
 fun TimeCalculatorScreen(
@@ -89,15 +88,14 @@ fun TimeCalculatorScreen(
             title = "Calculator",
             onMenuClick = onMenuClick,
             actions = {
-                LiquidGlassBox(
+                OneUiBlurPill(
                     shape = CircleShape,
-                    tintColor = ext.glassElevated,
-                    elevation = 4.dp,
+                    containerColor = ext.glassSurface,
                     onClick = {
                         haptics.tap()
                         onOpenHistory()
                     },
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
                         Icon(
@@ -129,8 +127,8 @@ fun TimeCalculatorScreen(
                 Text(
                     text = expression.ifEmpty { "0" },
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Light,
-                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 25.sp,
                         fontFeatureSettings = "tnum"
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -139,7 +137,7 @@ fun TimeCalculatorScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
 
                 val displayText = when (result) {
                     is CalcResult.Success -> if (result.isScalar) {
@@ -157,16 +155,8 @@ fun TimeCalculatorScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (result is CalcResult.Success) {
-                        IconButton(
-                            onClick = { copyValue(displayText) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.ContentCopy,
-                                contentDescription = "Copy result",
-                                tint = ext.textTertiary,
-                                modifier = Modifier.size(16.dp)
-                            )
+                        IconButton(onClick = { copyValue(displayText) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = ext.textTertiary, modifier = Modifier.size(16.dp))
                         }
                     }
                     AnimatedContent(
@@ -177,11 +167,12 @@ fun TimeCalculatorScreen(
                         Text(
                             text = text,
                             style = MaterialTheme.typography.displayLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = when {
                                     result is CalcResult.Error -> 20.sp
-                                    text.length > 13 -> 34.sp
-                                    text.length > 9 -> 44.sp
-                                    else -> 58.sp
+                                    text.length > 13 -> 32.sp
+                                    text.length > 9 -> 42.sp
+                                    else -> 54.sp
                                 }
                             ),
                             color = if (result is CalcResult.Error) ext.coral else MaterialTheme.colorScheme.onBackground,
@@ -203,41 +194,41 @@ fun TimeCalculatorScreen(
                 }
             }
 
-            // Iconic Apple Liquid Glass Spherical Keypad
-            val numBg = if (ext.isDark) Color(0xA626262E) else Color(0xD9FFFFFF)
-            val numFg = MaterialTheme.colorScheme.onBackground
-            val utilBg = if (ext.isDark) Color(0x9E50505A) else Color(0xC7D1D1D6)
-            val utilFg = if (ext.isDark) Color.White else Color(0xFF0A0A0D)
-            val opBg = ext.orange
-            val opFg = Color.White
+            // One UI 9 Matte Rounded Squircle Keypad
+            val numBg = MaterialTheme.colorScheme.surface
+            val numFg = MaterialTheme.colorScheme.onSurface
+            val utilBg = ext.tonal
+            val utilFg = MaterialTheme.colorScheme.onSurface
+            val opBg = MaterialTheme.colorScheme.primaryContainer
+            val opFg = MaterialTheme.colorScheme.primary
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().height(50.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExpressiveKey("d", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("d ") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("h", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("h ") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("m", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("m ") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("s", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("s") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("AC", containerColor = ext.coralContainer, contentColor = ext.coral, fontSizeSp = 16, fontWeight = FontWeight.SemiBold, onClick = { haptics.clear(); onClear() }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("d", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, onClick = { haptics.tap(); onToken("d ") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("h", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, onClick = { haptics.tap(); onToken("h ") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("m", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, onClick = { haptics.tap(); onToken("m ") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("s", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 17, onClick = { haptics.tap(); onToken("s") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("AC", containerColor = ext.coralContainer, contentColor = ext.coral, fontSizeSp = 16, fontWeight = FontWeight.Bold, onClick = { haptics.clear(); onClear() }, modifier = Modifier.weight(1f))
                 }
-                Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveKey("7", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("7") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("8", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("8") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("9", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("9") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("÷", containerColor = opBg, contentColor = opFg, fontSizeSp = 30, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("÷") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("÷", containerColor = opBg, contentColor = opFg, fontSizeSp = 28, fontWeight = FontWeight.SemiBold, onClick = { haptics.tap(); onToken("÷") }, modifier = Modifier.weight(1f))
                 }
-                Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveKey("4", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("4") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("5", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("5") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("6", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("6") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("×", containerColor = opBg, contentColor = opFg, fontSizeSp = 30, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("×") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("×", containerColor = opBg, contentColor = opFg, fontSizeSp = 28, fontWeight = FontWeight.SemiBold, onClick = { haptics.tap(); onToken("×") }, modifier = Modifier.weight(1f))
                 }
-                Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveKey("1", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("1") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("2", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("2") }, modifier = Modifier.weight(1f))
                     ExpressiveKey("3", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("3") }, modifier = Modifier.weight(1f))
-                    ExpressiveKey("−", containerColor = opBg, contentColor = opFg, fontSizeSp = 30, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("−") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("−", containerColor = opBg, contentColor = opFg, fontSizeSp = 28, fontWeight = FontWeight.SemiBold, onClick = { haptics.tap(); onToken("−") }, modifier = Modifier.weight(1f))
                 }
-                Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveKey(":", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken(":") }, modifier = Modifier.weight(0.95f))
                     ExpressiveKey("0", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken("0") }, modifier = Modifier.weight(1f))
                     ExpressiveKey(".", containerColor = numBg, contentColor = numFg, onClick = { haptics.tap(); onToken(".") }, modifier = Modifier.weight(0.95f))
@@ -249,17 +240,19 @@ fun TimeCalculatorScreen(
                         onClick = { haptics.tick(); onBackspace() },
                         modifier = Modifier.weight(1f)
                     )
-                    ExpressiveKey("+", containerColor = opBg, contentColor = opFg, fontSizeSp = 30, fontWeight = FontWeight.Medium, onClick = { haptics.tap(); onToken("+") }, modifier = Modifier.weight(1f))
+                    ExpressiveKey("+", containerColor = opBg, contentColor = opFg, fontSizeSp = 28, fontWeight = FontWeight.SemiBold, onClick = { haptics.tap(); onToken("+") }, modifier = Modifier.weight(1f))
                 }
-                Row(modifier = Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExpressiveKey("(", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 19, onClick = { haptics.tap(); onToken("(") }, modifier = Modifier.weight(0.95f))
                     ExpressiveKey(")", containerColor = utilBg, contentColor = utilFg, fontSizeSp = 19, onClick = { haptics.tap(); onToken(")") }, modifier = Modifier.weight(0.95f))
                     ExpressiveKey(
                         label = "=",
-                        containerColor = opBg,
-                        contentColor = opFg,
-                        fontSizeSp = 30,
-                        fontWeight = FontWeight.SemiBold,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White,
+                        fontSizeSp = 28,
+                        fontWeight = FontWeight.Bold,
+                        restingRadius = 28.dp,
+                        pressedRadius = 18.dp,
                         onClick = { haptics.confirm(); onEquals() },
                         modifier = Modifier.weight(3.1f)
                     )

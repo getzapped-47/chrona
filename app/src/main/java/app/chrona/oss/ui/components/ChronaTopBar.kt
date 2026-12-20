@@ -25,10 +25,7 @@ import androidx.compose.ui.unit.sp
 import app.chrona.oss.ui.theme.ChronaTokens
 
 /**
- * Floating iOS 26 Liquid Glass Navigation Bar:
- * - Left: circular translucent glass Menu or Back orb
- * - Center: crisp title
- * - Right: floating glass capsule wrapping trailing actions
+ * Clean Samsung One UI 9 top bar with calm frosted menu/back pill & right action slot.
  */
 @Composable
 fun ChronaTopBar(
@@ -42,37 +39,34 @@ fun ChronaTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(60.dp)
             .padding(horizontal = 14.dp)
     ) {
-        // Left circular Liquid Glass orb
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
             if (onBackClick != null) {
-                LiquidGlassBox(
+                OneUiBlurPill(
                     shape = CircleShape,
-                    tintColor = ext.glassElevated,
-                    elevation = 4.dp,
+                    containerColor = ext.glassSurface,
                     onClick = onBackClick,
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(25.dp)
                         )
                     }
                 }
             } else if (onMenuClick != null) {
-                LiquidGlassBox(
+                OneUiBlurPill(
                     shape = CircleShape,
-                    tintColor = ext.glassElevated,
-                    elevation = 4.dp,
+                    containerColor = ext.glassSurface,
                     onClick = onMenuClick,
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Menu,
                             contentDescription = "Open menu",
@@ -84,23 +78,21 @@ fun ChronaTopBar(
             }
         }
 
-        // Centered Title
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
+                fontSize = 18.5.sp,
                 letterSpacing = (-0.3).sp
             ),
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.Center)
         )
 
-        // Right floating action capsule
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             content = actions
         )
     }
